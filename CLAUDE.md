@@ -103,8 +103,8 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   (EC 0,47, pH 7,9). Nur organisch, BioBizz + eigene Zusätze. Haushalt 3 Erwachsene → KCanG-Limit 9 Pflanzen.
 
 - Zelt 2 „Abstellraum“: Homebox 100×100×200, Spider Farmer SE5000 (gedimmt per M5Stack DAC2), Abluft Prima Klima
-  160 mm EC mit Filter, RDWC Growrilla (3 Töpfe), CANNA Aqua. Lichtplan 18/6 ab 16:00 (Abstellraum ohne Heizung, Licht
-  bewusst nachts). Lichtmessung 25.11.2026 in `docs/messungen/licht_se5000.csv` (Mitte 30/45/60 cm × 25/50/75/100 %,
+  160 mm EC mit Filter, RDWC Growrilla (3 Töpfe), CANNA Aqua. Lichtplan 18/6 ab 06:00 bis 00:00 (seit 08.12.2026 auf Kilians Wunsch gleicher Start wie
+  Zelt 1; vorher 16:00–10:00, Licht nachts wegen unbeheiztem Abstellraum). Helfer `input_datetime.growzelt_licht_an/_aus`. Lichtmessung 25.11.2026 in `docs/messungen/licht_se5000.csv` (Mitte 30/45/60 cm × 25/50/75/100 %,
   Rand bei 45 cm/75 %; vorne links bei offenem Reißverschluss ungültig, nicht in der App). Randpunkte: B hinten rechts,
   C vorne rechts, D vorne links, E hinten links. Leitungswasser gemessen EC 0,44.
 
