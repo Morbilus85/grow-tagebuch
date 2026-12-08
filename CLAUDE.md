@@ -118,8 +118,8 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   - Keine White-Truffle-Samen mehr vorrätig.
 - Durchgang 4 „Royal THCV – Herbst 2026“ (ID 4, Zelt 2, aktiv, Start 25.11.2026): am 08.12.2026 auf Medium Erde umgestellt
   (Kilian: mindestens der erste Durchgang in Zelt 2 auf Erde), Erde 1 + Schema 1. Pflanzen 1–3 (ID 15–17): Royal THCV
-  (Royal Queen Seeds, Strain-ID 4, feminisiert, photoperiodisch), H2O2 eingeweicht 08.12.2026 (Uhrzeit unbekannt, Topf offen).
-  Durchgangs-Notiz spricht noch von RDWC/CANNA Aqua – Kilians Text, nicht angepasst.
+  (Royal Queen Seeds, Strain-ID 4, feminisiert, photoperiodisch), H2O2 eingeweicht 08.12.2026 ca. 15:30. Topfgröße offen (Kilian entscheidet noch).
+  Durchgangs-Notiz auf Erde angepasst (08.12.2026).
 - Durchgang 1 „Strawberry Cough Auto – Herbst 2026“: abgebrochen (zu tief gesetzt, kein Trieb), bleibt als Verlauf.
 - Schädlingsfall 1 Trauermücken (zeltweit, in Behandlung, Nematoden bestellt), hängt an Durchgang 3.
 - Aufgaben: pH-Meter kalibrieren (14 d), Gelbtafeln prüfen (7 d), Töpfe drehen (7 d).
