@@ -116,6 +116,10 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   - Pflanze 4 + 5 (ID 10/11): Blueberry Automatic (Zamnesia, Strain-ID 3), Nachzügler, 3 Blueberry-Samen Reserve, H2O2 eingeweicht
     07.11.2026 17:03/17:05, noch nicht gesetzt. Plan: erst mit Keimwurzel 0,5–1 cm setzen, je Topf den schwächeren später abbrechen.
   - Keine White-Truffle-Samen mehr vorrätig.
+- Durchgang 4 „Royal THCV – Herbst 2026“ (ID 4, Zelt 2, aktiv, Start 25.11.2026): am 08.12.2026 auf Medium Erde umgestellt
+  (Kilian: mindestens der erste Durchgang in Zelt 2 auf Erde), Erde 1 + Schema 1. Pflanzen 1–3 (ID 15–17): Royal THCV
+  (Royal Queen Seeds, Strain-ID 4, feminisiert, photoperiodisch), H2O2 eingeweicht 08.12.2026 (Uhrzeit unbekannt, Topf offen).
+  Durchgangs-Notiz spricht noch von RDWC/CANNA Aqua – Kilians Text, nicht angepasst.
 - Durchgang 1 „Strawberry Cough Auto – Herbst 2026“: abgebrochen (zu tief gesetzt, kein Trieb), bleibt als Verlauf.
 - Schädlingsfall 1 Trauermücken (zeltweit, in Behandlung, Nematoden bestellt), hängt an Durchgang 3.
 - Aufgaben: pH-Meter kalibrieren (14 d), Gelbtafeln prüfen (7 d), Töpfe drehen (7 d).
