@@ -1,3 +1,14 @@
+## 0.14.0
+
+- Medium je Durchgang: Beim Start eines Durchgangs wählst du „Erde“ oder „RDWC (Hydro)“ – vorausgewählt ist, was am
+  Zelt hinterlegt ist. Bei Erde gleich mit Erde und Düngeschema (vom letzten Erd-Durchgang übernommen).
+  So kann z. B. Zelt 2 einen Durchgang in Erde fahren, obwohl dort das RDWC-System steht.
+- Gießen/Reservoir, Heute, Hinweise und KI-Kontext richten sich nach dem Medium des Durchgangs, nicht mehr nach dem Zelt.
+  Karteikarten zeigen das Medium des laufenden Durchgangs.
+- Medium nachträglich unter „Durchgang bearbeiten“ änderbar; die Änderung wird als Notiz im Tagebuch vermerkt.
+  Neustart nach Abbruch übernimmt das Medium.
+- Am Zelt heißt das Feld jetzt „Medium (Vorauswahl)“. Bestehende Durchgänge übernehmen beim Update einmalig das Medium ihres Zelts.
+
 ## 0.13.0
 
 - Zelte als Karteikarten: Oben auf Heute, Gießen, Klima und Licht wählst du das Zelt (z. B. Growzelt | Zelt 2).

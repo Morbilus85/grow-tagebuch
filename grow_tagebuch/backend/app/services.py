@@ -169,6 +169,16 @@ def case_phase(session: Session, case) -> tuple[str, Optional[int]]:
     return best
 
 
+MEDIA = ("erde", "rdwc")
+
+
+def run_medium(run: Optional[Run], setup: Optional[Setup] = None) -> str:
+    """Anbaumedium des Durchgangs (erde | rdwc); ohne Angabe gilt die Vorauswahl des Zelts."""
+    if run is not None and run.medium:
+        return run.medium
+    return setup.medium if setup and setup.medium else "erde"
+
+
 def plant_status(session: Session, plant: Plant, run: Run, setup: Optional[Setup], today: Optional[date] = None) -> dict:
     today = today or date.today()
     ph = phase_of(session, plant, today)
@@ -188,7 +198,7 @@ def plant_status(session: Session, plant: Plant, run: Run, setup: Optional[Setup
     sp = space.assess(setup.height_cm if setup else None, setup.lamp_hang_cm if setup else 15, plant.pot_height_cm, hs,
                       rec[0]["distance_cm"] if rec else None, strain.auto if strain else True, ph.week,
                       strain.max_height_cm if strain else None)
-    actions = next_actions(plant, ph, last_water, today, rdwc=bool(setup and setup.medium == "rdwc"))
+    actions = next_actions(plant, ph, last_water, today, rdwc=run_medium(run, setup) == "rdwc")
     tr = plant_training(session, plant, ph, sp["status"], today) if ph.day else []
     now_list = [t for t in tr if t["status"] == "jetzt" and t["suitability"] != "abraten"]
     return {

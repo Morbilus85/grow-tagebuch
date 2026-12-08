@@ -173,7 +173,7 @@ def seed(session: Session) -> bool:
     session.add(strain)
     session.flush()
 
-    run = Run(name="Strawberry Cough Auto – Herbst 2026", setup_id=tent.id, soil_id=soil.id, water_id=water.id,
+    run = Run(name="Strawberry Cough Auto – Herbst 2026", setup_id=tent.id, medium="erde", soil_id=soil.id, water_id=water.id,
               schedule_id=schedules["all_mix"].id, start_date=date(2026, 10, 26), light_hours=20, light_level=3,
               lamp_distance_cm=60, notes="Samen am 26.10.2026 in Wasser + H2O2 eingeweicht")
     session.add(run)

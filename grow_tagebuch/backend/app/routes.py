@@ -111,11 +111,13 @@ async def today(session: Session = S):
             la.pop("target", None)
             la["phase_group"] = None
         res = None
-        if setup and setup.medium == "rdwc":
+        medium = services.run_medium(run, setup)
+        if medium == "rdwc":
             res = reservoir.status(_reservoir_logs(session, run.id), live_water_temp=live.get("water_temp"))
         out.append({
             "reservoir": res,
-            "run": run.model_dump(),
+            "medium": medium,
+            "run": {**run.model_dump(), "medium": medium},
             "setup": setup.model_dump() if setup else None,
             "plants": statuses,
             "climate": live,
@@ -168,8 +170,17 @@ def get_run(rid: int, session: Session = S):
     return {"run": run, "plants": plants}
 
 
+def _check_medium(data: dict) -> None:
+    if "medium" in data and data["medium"] not in services.MEDIA:
+        raise HTTPException(400, "Medium muss „erde“ oder „rdwc“ sein")
+
+
 @api.post("/runs")
 def create_run(data: dict, session: Session = S):
+    _check_medium(data)
+    if not data.get("medium"):
+        setup = session.get(Setup, data.get("setup_id")) if data.get("setup_id") else None
+        data = {**data, "medium": services.run_medium(None, setup)}
     if not (data.get("name") or "").strip():
         data = {k: v for k, v in data.items() if k != "name"}
         run = _apply(Run(name=_auto_name(session, [], date.today()), setup_id=data["setup_id"], start_date=date.today(),
@@ -184,7 +195,11 @@ def create_run(data: dict, session: Session = S):
 
 @api.patch("/runs/{rid}")
 def update_run(rid: int, data: dict, session: Session = S):
+    _check_medium(data)
     run = _get(session, Run, rid)
+    if data.get("medium") and data["medium"] != services.run_medium(run, session.get(Setup, run.setup_id)):
+        label = {"erde": "Erde", "rdwc": "RDWC (Hydro)"}
+        session.add(LogEntry(run_id=rid, type="note", text=f"Medium geändert auf {label[data['medium']]}"))
     if "name" in data and data["name"] != run.name:
         run.name_auto = False
     run = _apply(run, data)
@@ -301,7 +316,7 @@ def abort_run(rid: int, data: dict, session: Session = S):
         restart = restart if isinstance(restart, dict) else {}
         prev_strains = [p.strain_id for p in session.exec(select(Plant).where(Plant.run_id == rid)).all()]
         new = Run(name=restart.get("name") or _auto_name(session, prev_strains, on), name_auto=not restart.get("name"),
-                  setup_id=run.setup_id, soil_id=run.soil_id,
+                  setup_id=run.setup_id, soil_id=run.soil_id, medium=services.run_medium(run, session.get(Setup, run.setup_id)),
                   water_id=run.water_id, schedule_id=run.schedule_id, start_date=on, light_hours=run.light_hours,
                   light_on_time=run.light_on_time, light_level=run.light_level, lamp_distance_cm=run.lamp_distance_cm,
                   notes=f"Neustart nach Abbruch von „{run.name}“" + (f" ({reason})" if reason else ""))

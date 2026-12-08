@@ -32,6 +32,9 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   `/mehr/erde-wasser` (Erde + Wasser bewusst zusammen), `/mehr/zelte` (Zelte + Sensoren je Zelt),
   `/mehr/einstellungen` (Push, Haushalt, Export).
   Mehrere Zelte (0.11.0): `Setup` = Zelt mit `medium` (erde|rdwc), `status` (geplant|aktiv|abgebaut), `lamp`; `POST /api/setups`.
+  Medium je Durchgang (0.14.0): maßgeblich ist `Run.medium` (erde|rdwc, beim Start gewählt), `Setup.medium` ist nur
+  Vorauswahl. Immer `services.run_medium(run, setup)` benutzen, nie `setup.medium`. `/api/today` liefert `medium` je Eintrag.
+  `db.init_db` füllt leere `run.medium` einmalig aus dem Zelt. PATCH mit anderem Medium schreibt Notiz.
   Klima `/klima?zelt=<setup_id>`, Licht `/licht?run=<run_id>` mit Umschalter. Lichtmodell nur aus Messpunkten des eigenen
   Zelts (kein Rückfall auf Ionframe). Eigene Produkte: Key `custom_…`, nur diese per `DELETE /api/products/{id}` löschbar;
   sie tauchen im Gieß-Assistent nur auf, wenn ein Düngeschema ihren Key enthält.
@@ -52,12 +55,12 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   `ensure_products` legt fehlende CANNA-Produkte beim Start an (Key `canna_*`, `cannazym`). API `GET /api/reservoir/schema`,
   `GET /api/reservoir/{run_id}`, `POST /api/reservoir/recipe`. Einträge = `LogEntry` type `reservoir` (run-weit, ohne
   Pflanze) mit `reservoir_action` (wechsel|nachfuellen|messung), `volume_l`, `ec_in`, `ph_in`, `water_temp`, `products`.
-  Für RDWC-Zelte zeigt `/giessen` die Komponente `Reservoir.vue`, Heute eine Reservoir-Karte, keine Gieß-Hinweise.
+  Für RDWC-Durchgänge zeigt `/giessen` die Komponente `Reservoir.vue`, Heute eine Reservoir-Karte, keine Gieß-Hinweise.
   Sensor-Rolle `water_temp` vorbereitet; Push bei Wassertemperatur noch offen (kein Sensor vorhanden).
 - Licht-Einheit (0.13.0): `Setup.light_unit` stufe|prozent. `LightModel(points, unit)`, Stufen `UNIT_LEVELS`,
   Tabellenspalten `TABLE_LEVELS`. `ha.num` liest `light.*` als Helligkeit % (aus = 0) und `fan.*` als Drehzahl %.
   Equipment-API `POST /api/setups/{id}/equipment`, `PATCH/DELETE /api/equipment/{id}`, `DELETE /api/light/calibration/{id}`.
-- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 55 grün, Stand 0.13.0). KI-Test heißt `test_zz_ai_chat.py`,
+- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 56 grün, Stand 0.14.0). KI-Test heißt `test_zz_ai_chat.py`,
   damit er nach `test_flow` läuft (gemeinsame Test-DB).
 
 ## Release-Ablauf (immer so)

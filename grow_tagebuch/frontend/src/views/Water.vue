@@ -22,7 +22,7 @@ const busy = ref(false)
 const run = computed(() => runs.value.find((r) => r.run.id === runId.value))
 const multi = computed(() => tent.list.length > 1)
 const tentRuns = computed(() => multi.value ? runs.value.filter((r) => r.run.setup_id === tent.id) : runs.value)
-const rdwc = computed(() => run.value?.setup?.medium === 'rdwc')
+const rdwc = computed(() => run.value?.medium === 'rdwc')
 const extraOptions = computed(() => products.value.filter((p) => p.in_stock && !['base', 'ph'].includes(p.kind)
   && !['biobizz_worm_humus', 'neem_cake'].includes(p.key)))
 

@@ -16,6 +16,7 @@ const schedules = ref([])
 const np = ref(null)
 const newStrain = ref(null)
 const germMethods = ref([])
+const MEDIUM = { erde: 'Erde', rdwc: 'RDWC (Hydro)' }
 
 async function load() {
   const r = await api.get(`runs/${route.params.id}`)
@@ -32,7 +33,7 @@ function resetNew() {
 }
 async function saveRun() {
   const r = run.value
-  await api.patch(`runs/${r.id}`, { name: r.name, start_date: r.start_date, status: r.status, soil_id: r.soil_id,
+  await api.patch(`runs/${r.id}`, { name: r.name, start_date: r.start_date, status: r.status, medium: r.medium || 'erde', soil_id: r.soil_id,
     water_id: r.water_id, schedule_id: r.schedule_id, notes: r.notes })
   say('Durchgang gespeichert')
 }
@@ -130,10 +131,11 @@ onMounted(load)
         <label class="field"><span>Status</span>
           <select v-model="run.status"><option v-for="s in ['geplant', 'aktiv', 'ernte', 'trocknung', 'curing', 'abgeschlossen', 'abgebrochen']" :key="s">{{ s }}</option></select>
         </label>
-        <label class="field"><span>Erde</span><select v-model.number="run.soil_id"><option v-for="s in soils" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+        <label class="field"><span>Anbau in</span><select v-model="run.medium"><option v-for="(l, k) in MEDIUM" :key="k" :value="k">{{ l }}</option></select></label>
+        <label class="field" v-if="run.medium !== 'rdwc'"><span>Erde</span><select v-model.number="run.soil_id"><option v-for="s in soils" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
         <label class="field"><span>Wasser</span><select v-model.number="run.water_id"><option v-for="w in waters" :key="w.id" :value="w.id">{{ w.name }}</option></select></label>
       </div>
-      <label class="field"><span>Düngeschema</span><select v-model.number="run.schedule_id"><option v-for="s in schedules" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
+      <label class="field" v-if="run.medium !== 'rdwc'"><span>Düngeschema</span><select v-model.number="run.schedule_id"><option v-for="s in schedules" :key="s.id" :value="s.id">{{ s.name }}</option></select></label>
       <label class="field"><span>Notizen</span><textarea v-model="run.notes"></textarea></label>
       <div class="row between">
         <button type="button" class="danger" @click="removeRun">Durchgang löschen</button>

@@ -79,7 +79,7 @@ onMounted(load)
       </div>
       <label class="field"><span>Lampe</span><input v-model="newTent.lamp" placeholder="z. B. Spider Farmer SE5000" /></label>
       <div class="grid2">
-        <label class="field"><span>Medium</span><select v-model="newTent.medium"><option v-for="(l, k) in MEDIUM" :key="k" :value="k">{{ l }}</option></select></label>
+        <label class="field"><span>Medium (Vorauswahl)</span><select v-model="newTent.medium"><option v-for="(l, k) in MEDIUM" :key="k" :value="k">{{ l }}</option></select></label>
         <label class="field"><span>Status</span><select v-model="newTent.status"><option v-for="(l, k) in STATUS" :key="k" :value="k">{{ l }}</option></select></label>
       </div>
       <button class="primary">Zelt anlegen</button>
@@ -88,7 +88,7 @@ onMounted(load)
     <section class="stack">
       <div v-for="s in setups" :key="s.id" class="panel stack">
         <button class="ghost title row between" @click="open = open === s.id ? null : s.id" :aria-expanded="open === s.id">
-          <span><strong>{{ s.name }}</strong><br /><span class="small muted">{{ size(s) }} · {{ MEDIUM[s.medium] || s.medium }}{{ s.lamp ? ` · ${s.lamp}` : '' }}</span></span>
+          <span><strong>{{ s.name }}</strong><br /><span class="small muted">{{ size(s) }}{{ s.lamp ? ` · ${s.lamp}` : '' }}</span></span>
           <span class="chip" :class="{ ok: s.status === 'aktiv' }">{{ STATUS[s.status] || s.status }}</span>
         </button>
         <p class="small muted" style="margin:0">
@@ -107,7 +107,7 @@ onMounted(load)
           <div class="grid2">
             <label class="field"><span>Lampe</span><input v-model="s.lamp" /></label>
             <label class="field"><span>Aufhängung + Lampe (cm)</span><input type="number" v-model.number="s.lamp_hang_cm" /></label>
-            <label class="field"><span>Medium</span><select v-model="s.medium"><option v-for="(l, k) in MEDIUM" :key="k" :value="k">{{ l }}</option></select></label>
+            <label class="field"><span>Medium (Vorauswahl)</span><select v-model="s.medium"><option v-for="(l, k) in MEDIUM" :key="k" :value="k">{{ l }}</option></select></label>
             <label class="field"><span>Status</span><select v-model="s.status"><option v-for="(l, k) in STATUS" :key="k" :value="k">{{ l }}</option></select></label>
           </div>
           <label class="field"><span>Lampe wird gesteuert über</span>
@@ -115,7 +115,7 @@ onMounted(load)
           <label class="field"><span>Blatt kühler als Luft (°C, für Blatt-VPD)</span>
             <input type="number" inputmode="decimal" step="0.1" min="-5" max="10" v-model.number="s.leaf_offset" /></label>
           <label class="field"><span>Notiz</span><input v-model="s.notes" /></label>
-          <p v-if="s.medium === 'rdwc'" class="note info small">RDWC: Unter „Gießen“ erscheint für dieses Zelt das Reservoir mit CANNA-Aqua-Rechner, Wechsel und Messwerten.</p>
+          <p class="small muted">Vorauswahl für neue Durchgänge. Ob Erde oder RDWC, legst du beim Start des Durchgangs fest (änderbar unter Durchgang bearbeiten).</p>
           <div class="row between">
             <button class="ghost" @click="remove(s)">Löschen</button>
             <button class="primary" @click="save(s)">Speichern</button>

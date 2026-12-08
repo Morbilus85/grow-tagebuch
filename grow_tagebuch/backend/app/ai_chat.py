@@ -221,12 +221,14 @@ def _run_text(session: Session, run: Run, setup: Optional[Setup]) -> str:
              f"Lampe–Spitze {run.lamp_distance_cm or '–'} cm"]
     if setup:
         lines.append(f"Zelt „{setup.name}“ {setup.width_cm or '?'}×{setup.depth_cm or '?'}×{setup.height_cm or '?'} cm, "
-                     f"Medium {setup.medium}, Lampe {setup.lamp or 'Ionframe EVO4 (Vollspektrum-LED, Stufen 1–10)'}")
-    if soil:
+                     f"Lampe {setup.lamp or 'Ionframe EVO4 (Vollspektrum-LED, Stufen 1–10)'}")
+    medium = services.run_medium(run, setup)
+    lines.insert(1, f"Medium dieses Durchgangs: {'RDWC (Hydro)' if medium == 'rdwc' else 'Erde'}")
+    if soil and medium != "rdwc":
         comps = ", ".join(f"{c.get('name')} {c.get('pct')} %" for c in (soil.components or []) if c.get("name"))
         lines.append(f"Erde: {soil.name} ({soil.schedule_type}, vorgedüngt ca. {soil.prefertilized_weeks} Wochen, "
                      f"Wurmhumus {soil.worm_humus_pct} %){': ' + comps if comps else ''}")
-    if setup and setup.medium == "rdwc":
+    if medium == "rdwc":
         from sqlmodel import select as _sel
         res = session.exec(_sel(LogEntry).where(LogEntry.run_id == run.id, LogEntry.type == "reservoir")
                            .order_by(LogEntry.ts.desc()).limit(6)).all()
@@ -317,7 +319,7 @@ def build_context(session: Session, chat: AiChat) -> str:
         setup = session.get(Setup, chat.setup_id)
         runs = session.exec(select(Run).where(Run.setup_id == setup.id, Run.status == "aktiv")).all()
         parts.append("## Zelt")
-        parts.append(f"„{setup.name}“, Status {setup.status}, Medium {setup.medium}")
+        parts.append(f"„{setup.name}“, Status {setup.status}")
         for run in runs:
             parts += [f"## Durchgang {run.name}", _run_text(session, run, setup)]
             for p in session.exec(select(Plant).where(Plant.run_id == run.id, Plant.status == "aktiv")).all():

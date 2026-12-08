@@ -22,6 +22,9 @@ def init_db() -> None:
     with engine.begin() as conn:
         conn.exec_driver_sql("PRAGMA journal_mode=WAL")
         _add_missing_columns(conn)
+        # 0.14.0: Medium hängt am Durchgang – Altbestand einmalig vom Zelt übernehmen
+        conn.exec_driver_sql('UPDATE run SET medium = (SELECT setup.medium FROM setup WHERE setup.id = run.setup_id) '
+                             'WHERE medium IS NULL')
 
 
 def _add_missing_columns(conn) -> None:

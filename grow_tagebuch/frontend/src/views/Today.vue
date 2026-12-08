@@ -13,7 +13,7 @@ let timer
 // Bei mehreren Zelten nur das gewählte Zelt zeigen
 const multi = computed(() => tent.list.length > 1)
 const shown = computed(() => !data.value ? [] : multi.value ? data.value.runs.filter((r) => r.run.setup_id === tent.id) : data.value.runs)
-const rdwc = (r) => r.setup?.medium === 'rdwc'
+const rdwc = (r) => r.medium === 'rdwc'
 
 async function load() {
   try { [data.value] = await Promise.all([api.get('today'), loadTents()]); err.value = '' } catch (e) { err.value = e.message }

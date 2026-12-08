@@ -331,3 +331,26 @@ def test_second_tent_rdwc():
         t = next(r for r in c.get("/api/today").json()["runs"] if r["run"]["id"] == run["id"])
         assert t["reservoir"]["volume_l"] == 30 and t["light"]["unit"] == "prozent"
         c.patch(f"/api/runs/{run['id']}", json={"status": "abgeschlossen"})
+
+
+def test_run_medium_chosen_at_start():
+    with TestClient(app) as c:
+        s = c.post("/api/setups", json={"name": "Zelt Medium", "medium": "rdwc"}).json()
+        # ohne Angabe: Vorauswahl vom Zelt
+        r1 = c.post("/api/runs", json={"setup_id": s["id"]}).json()
+        assert r1["medium"] == "rdwc"
+        c.patch(f"/api/runs/{r1['id']}", json={"status": "abgeschlossen"})
+        # Erde im RDWC-Zelt: keine Reservoir-Karte, Medium im Heute-Eintrag
+        assert c.post("/api/runs", json={"setup_id": s["id"], "medium": "kokos"}).status_code == 400
+        r2 = c.post("/api/runs", json={"setup_id": s["id"], "medium": "erde"}).json()
+        t = next(r for r in c.get("/api/today").json()["runs"] if r["run"]["id"] == r2["id"])
+        assert t["medium"] == "erde" and t["reservoir"] is None
+        # Umstellen auf RDWC: Notiz im Tagebuch, Reservoir erscheint
+        assert c.patch(f"/api/runs/{r2['id']}", json={"medium": "rdwc"}).json()["medium"] == "rdwc"
+        assert any("Medium geändert auf RDWC" in l["text"] for l in c.get(f"/api/logs?run_id={r2['id']}").json())
+        t = next(r for r in c.get("/api/today").json()["runs"] if r["run"]["id"] == r2["id"])
+        assert t["medium"] == "rdwc" and t["reservoir"] is not None
+        # Neustart nach Abbruch übernimmt das Medium
+        new = c.post(f"/api/runs/{r2['id']}/abort", json={"reason": "Test", "restart": True}).json()["new_run"]
+        assert new["medium"] == "rdwc"
+        c.patch(f"/api/runs/{new['id']}", json={"status": "abgeschlossen"})

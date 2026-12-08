@@ -24,7 +24,7 @@ class Setup(SQLModel, table=True):
     height_cm: Optional[int] = None
     lamp_hang_cm: int = 15  # Aufhängung + Lampenkörper, geht von der Höhe ab
     notes: str = ""
-    medium: str = "erde"  # erde | rdwc
+    medium: str = "erde"  # erde | rdwc – nur Vorauswahl für neue Durchgänge, maßgeblich ist Run.medium
     status: str = "aktiv"  # geplant | aktiv | abgebaut
     lamp: str = ""  # z. B. „Spider Farmer SE5000“
     leaf_offset: Optional[float] = 1.0  # Blatt so viel °C kühler als Luft (negativ = wärmer), für Blatt-VPD
@@ -148,6 +148,7 @@ class Run(SQLModel, table=True):
     soil_id: Optional[int] = Field(default=None, foreign_key="soilprofile.id")
     water_id: Optional[int] = Field(default=None, foreign_key="waterprofile.id")
     schedule_id: Optional[int] = Field(default=None, foreign_key="feedingschedule.id")
+    medium: Optional[str] = None  # erde | rdwc, beim Start gewählt (leer = vom Zelt, nur Altbestand)
     start_date: date
     status: str = "aktiv"  # geplant, aktiv, ernte, trocknung, curing, abgeschlossen, abgebrochen
     ended_on: Optional[date] = None
