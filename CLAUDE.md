@@ -38,6 +38,9 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   Klima `/klima?zelt=<setup_id>`, Licht `/licht?run=<run_id>` mit Umschalter. Lichtmodell nur aus Messpunkten des eigenen
   Zelts (kein Rückfall auf Ionframe). Eigene Produkte: Key `custom_…`, nur diese per `DELETE /api/products/{id}` löschbar;
   sie tauchen im Gieß-Assistent nur auf, wenn ein Düngeschema ihren Key enthält.
+  Gieß-Rezept editierbar (0.14.1): In `Water.vue` je Kanne Haken (weglassen), Menge pro Kanne (per_l = Menge ÷ Liter),
+  „+ Produkt …“ (`source: manual`). `feeding/confirm` schreibt Abweichungen (`planned_per_l`, `recipe.omitted`, manual)
+  als Zeile „Abweichung vom Rezept: …“ in den Log-Text; `planned_per_l` bleibt im Produkt-Eintrag.
   Neue Bereiche als eigene Kachel/Seite anlegen, nicht wieder alles auf eine Seite.
   Datei-Inputs nie mit `multiple`: Die HA-Android-App liefert bei Mehrfachauswahl aus der Galerie eine leere Liste
   (bis 0.11.0 kam so kein einziges Foto an). Einzeln wählen, Vorschau zeigen; Uploads loggen „Foto … gespeichert“.
@@ -60,7 +63,7 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
 - Licht-Einheit (0.13.0): `Setup.light_unit` stufe|prozent. `LightModel(points, unit)`, Stufen `UNIT_LEVELS`,
   Tabellenspalten `TABLE_LEVELS`. `ha.num` liest `light.*` als Helligkeit % (aus = 0) und `fan.*` als Drehzahl %.
   Equipment-API `POST /api/setups/{id}/equipment`, `PATCH/DELETE /api/equipment/{id}`, `DELETE /api/light/calibration/{id}`.
-- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 56 grün, Stand 0.14.0). KI-Test heißt `test_zz_ai_chat.py`,
+- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 56 grün, Stand 0.14.1). KI-Test heißt `test_zz_ai_chat.py`,
   damit er nach `test_flow` läuft (gemeinsame Test-DB).
 
 ## Release-Ablauf (immer so)
