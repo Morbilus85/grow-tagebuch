@@ -629,24 +629,45 @@ class ConfirmReq(BaseModel):
     teas: list[str] = []
 
 
+def _num(v):
+    if v is None:
+        return "?"
+    return f"{v:.3g}".replace(".", ",")
+
+
 @api.post("/feeding/confirm")
 def feeding_confirm(req: ConfirmReq, session: Session = S):
     items = req.recipe.get("items", [])
     total = req.recipe.get("total_l") or 0
     ph_down = round(req.ph_down_ml_total / total, 3) if req.ph_down_ml_total and total else None
     created = []
+    # Abweichungen vom berechneten Rezept (im Gieß-Fenster geändert) als Notiz festhalten
+    changes = []
+    for it in items:
+        planned = it.get("planned_per_l")
+        if it.get("source") == "manual":
+            changes.append(f"{it['name']} dazu ({_num(it.get('per_l'))} {it['unit']}/l)")
+        elif planned is not None and it.get("per_l") is not None and abs(planned - it["per_l"]) > 1e-6:
+            changes.append(f"{it['name']} {_num(planned)} → {_num(it['per_l'])} {it['unit']}/l")
+    for name in req.recipe.get("omitted", []):
+        changes.append(f"{name} weggelassen")
+    text = req.text
+    if changes:
+        dev = "Abweichung vom Rezept: " + "; ".join(changes)
+        text = f"{text}\n{dev}" if text else dev
     for pl in req.recipe.get("plants", []):
         vol = pl.get("volume_l") or 0
         products = [{"product_key": it["key"], "name": it["name"], "per_l": it["per_l"], "unit": it["unit"],
                      "amount": round(it["per_l"] * vol, 2) if it.get("per_l") is not None else None,
-                     "application": "giessen" if it.get("source") != "extra" else (it.get("note") or "giessen")}
+                     "application": "giessen" if it.get("source") not in ("extra", "manual") else (it.get("note") or "giessen"),
+                     **({"planned_per_l": it["planned_per_l"]} if it.get("planned_per_l") is not None else {})}
                     for it in items]
         if ph_down:
             products.append({"product_key": "biobizz_bio_down", "name": "Bio-Down", "per_l": ph_down, "unit": "ml",
                              "amount": round(ph_down * vol, 2), "application": "giessen"})
         l = LogEntry(run_id=req.run_id, plant_id=pl["id"], type="feeding" if (items or req.teas) else "watering", volume_l=vol,
                      ph_in=req.ph_in, ec_in=req.ec_in, ph_down_ml_per_l=ph_down, products=products,
-                     text=req.text, tags=[req.recipe.get("stage") or ""] + [f"tee:{t}" for t in req.teas])
+                     text=text, tags=[req.recipe.get("stage") or ""] + [f"tee:{t}" for t in req.teas])
         session.add(l)
         created.append(l)
     session.commit()

@@ -1,3 +1,10 @@
+## 0.14.1
+
+- Gießen: Das berechnete Rezept ist direkt in der Kanne änderbar – Haken raus zum Weglassen, Menge pro Kanne
+  direkt überschreiben (pro Liter rechnet mit), weitere Produkte über „+ Produkt …“ dazunehmen, „Rezept zurücksetzen“.
+  Abweichungen landen beim Eintragen automatisch als Notiz im Eintrag (z. B. „Bio-Bloom 1 → 0,5 ml/l; Bio-Heaven
+  weggelassen“), die geplante Menge bleibt im Produkt gespeichert. Kein nachträgliches Bearbeiten mehr nötig.
+
 ## 0.14.0
 
 - Medium je Durchgang: Beim Start eines Durchgangs wählst du „Erde“ oder „RDWC (Hydro)“ – vorausgewählt ist, was am

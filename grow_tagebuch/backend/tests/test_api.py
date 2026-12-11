@@ -30,6 +30,20 @@ def test_flow():
         logs = c.get(f"/api/logs?plant_id={p1['id']}").json()
         assert logs[0]["volume_l"] == 0.3 and logs[0]["ph_down_ml_per_l"] == 0.2
 
+        # Im Gieß-Fenster geändert: Menge reduziert, Produkt weggelassen, eigenes dazu
+        edited = dict(rec[0], items=[
+            {"key": "x_red", "name": "Reduziert", "unit": "ml", "per_l": 1.0, "planned_per_l": 2.0, "source": "schedule"},
+            {"key": "x_man", "name": "Melasse", "unit": "ml", "per_l": 0.5, "source": "manual", "note": "giessen"},
+        ], omitted=["Bio-Heaven"])
+        c.post("/api/feeding/confirm", json={"run_id": run["id"], "recipe": edited, "text": "KI-Tipp"})
+        lg = next(x for x in c.get(f"/api/logs?plant_id={p1['id']}").json() if x["text"])
+        assert "Reduziert 2 → 1 ml/l" in lg["text"] and "Bio-Heaven weggelassen" in lg["text"]
+        assert "Melasse dazu" in lg["text"] and lg["text"].startswith("KI-Tipp")
+        assert lg["products"][0]["planned_per_l"] == 2.0 and lg["products"][0]["amount"] == 0.3
+        c.delete(f"/api/logs/{lg['id']}")
+        p2_logs = c.get(f"/api/logs?plant_id={p2['id']}").json()
+        c.delete(f"/api/logs/{next(x for x in p2_logs if x['text'])['id']}")
+
         # Messung + Foto + Bearbeiten + Löschen
         m = c.post("/api/logs", json={"plant_id": p1["id"], "type": "measurement", "height_cm": 4}).json()
         buf = io.BytesIO()

@@ -57,14 +57,38 @@ async function calc() {
   try {
     const volumes = Object.fromEntries(Object.entries(sel.value).filter(([, v]) => v.on && v.liters > 0).map(([k, v]) => [k, v.liters]))
     if (!Object.keys(volumes).length) { say('Mindestens eine Pflanze mit Wassermenge wählen'); return }
-    cans.value = await api.post('feeding/recipe', { run_id: runId.value, volumes, extras: extras.value.filter((e) => e.product_key) })
+    const res = await api.post('feeding/recipe', { run_id: runId.value, volumes, extras: extras.value.filter((e) => e.product_key) })
+    for (const c of res) {
+      c.items = c.items.map((it) => ({ ...it, on: true, amount: it.total, planned_per_l: it.per_l }))
+      c.add = { key: '', amount: null }
+    }
+    cans.value = res
     meas.value = Object.fromEntries(cans.value.map((_, i) => [i, { ph_in: null, ec_in: null, ph_down_ml_total: null, text: '', teas: [] }]))
   } catch (e) { say(e.message) } finally { busy.value = false }
 }
+// Menge in der Kanne geändert → pro Liter neu
+const perL = (c, it) => (amt(it) === null || !c.total_l) ? (it.source === 'manual' ? null : it.per_l)
+  : Math.round(it.amount / c.total_l * 1000) / 1000
+const amt = (it) => (it.amount === '' || it.amount === undefined ? null : it.amount)
+const changed = (it) => it.source !== 'manual' && it.total !== null && amt(it) !== it.total
+const addOptions = (c) => products.value.filter((p) => p.in_stock && p.kind !== 'ph' && !c.items.some((it) => it.key === p.key && it.on))
+function addItem(c) {
+  const p = products.value.find((x) => x.key === c.add.key)
+  if (!p) return
+  const old = c.items.find((it) => it.key === p.key)
+  if (old) { old.on = true; if (c.add.amount !== null) old.amount = c.add.amount }
+  else c.items.push({ key: p.key, name: p.name, unit: p.unit, per_l: null, total: null, source: 'manual', note: 'giessen',
+    on: true, amount: c.add.amount, planned_per_l: null })
+  c.add = { key: '', amount: null }
+}
+function resetItems(c) { c.items = c.items.filter((it) => it.source !== 'manual'); c.items.forEach((it) => { it.on = true; it.amount = it.total }) }
 async function confirmCan(i) {
   const c = cans.value[i]
   if (c.blocks.length && !confirm('Es gibt gesperrte Zusätze – die wurden aus dem Rezept genommen. Trotzdem eintragen?')) return
-  await api.post('feeding/confirm', { run_id: runId.value, recipe: c, ...meas.value[i] })
+  const items = c.items.filter((it) => it.on).map(({ on, amount, ...it }) => ({ ...it, per_l: perL(c, { ...it, amount }), total: amt({ amount }) ?? it.total }))
+  const omitted = c.items.filter((it) => !it.on && it.source !== 'manual').map((it) => it.name)
+  const { add, ...rest } = c
+  await api.post('feeding/confirm', { run_id: runId.value, recipe: { ...rest, items, omitted }, ...meas.value[i] })
   say(`Gießen für ${c.plants.map((p) => p.name).join(', ')} eingetragen`)
   cans.value.splice(i, 1)
   if (!cans.value.length) router.push('/')
@@ -128,16 +152,25 @@ onMounted(load)
       <p v-for="w in c.warnings" :key="w" class="note warn">{{ w }}</p>
 
       <table v-if="c.items.length">
-        <thead><tr><th>Produkt</th><th class="r">pro l</th><th class="r">in die Kanne</th></tr></thead>
+        <thead><tr><th></th><th>Produkt</th><th class="r">pro l</th><th class="r">in die Kanne</th></tr></thead>
         <tbody>
-          <tr v-for="it in c.items" :key="it.key">
-            <td>{{ it.name }}<br /><span class="small muted">{{ it.note }}</span></td>
-            <td class="r num">{{ it.per_l !== null ? fmt.n(it.per_l) + ' ' + it.unit : '–' }}</td>
-            <td class="r num total">{{ it.total !== null ? fmt.n(it.total) + ' ' + it.unit : 'laut Etikett' }}</td>
+          <tr v-for="it in c.items" :key="it.key" :class="{ off: !it.on }">
+            <td class="chk"><input type="checkbox" v-model="it.on" :aria-label="it.name + ' verwenden'" /></td>
+            <td>{{ it.name }}<br /><span class="small muted">{{ it.source === 'manual' ? 'selbst hinzugefügt' : it.note }}<template v-if="changed(it) && it.on"> · Rezept: {{ fmt.n(it.total) }} {{ it.unit }}</template><template v-if="!it.on"> · weggelassen</template></span></td>
+            <td class="r num">{{ perL(c, it) !== null ? fmt.n(perL(c, it), 2) + ' ' + it.unit : '–' }}</td>
+            <td class="r"><label class="amt"><input type="number" step="any" min="0" inputmode="decimal" v-model.number="it.amount" :disabled="!it.on"
+              :placeholder="it.total === null ? '–' : ''" :class="{ edited: changed(it) }" :aria-label="it.name + ' Menge'" /><span>{{ it.unit }}</span></label></td>
           </tr>
         </tbody>
       </table>
       <p v-else class="sunken">Nur Wasser.</p>
+      <div class="addrow">
+        <select v-model="c.add.key"><option value="">+ Produkt …</option><option v-for="p in addOptions(c)" :key="p.key" :value="p.key">{{ p.name }}</option></select>
+        <input type="number" step="any" min="0" inputmode="decimal" placeholder="Menge" v-model.number="c.add.amount" aria-label="Menge in die Kanne" />
+        <button class="ghost" :disabled="!c.add.key" @click="addItem(c)">Dazu</button>
+      </div>
+      <p class="small muted">Haken raus = weglassen, Menge direkt ändern. Abweichungen landen als Notiz im Eintrag.
+        <a href="#" v-if="c.items.some((it) => !it.on || changed(it) || it.source === 'manual')" @click.prevent="resetItems(c)">Rezept zurücksetzen</a></p>
 
       <details v-if="c.skipped.length">
         <summary class="small muted">{{ c.skipped.length }} Produkte aus dem Schema weggelassen</summary>
@@ -181,6 +214,13 @@ onMounted(load)
 .liters { display: flex; align-items: center; gap: 6px; width: 110px; }
 .extra { display: grid; grid-template-columns: 1fr 96px 96px 44px; gap: 6px; }
 .total { font-weight: 600; font-size: 1.15rem; }
+.chk { width: 28px; }
+.chk input { width: auto; min-height: auto; }
+tr.off td:not(.chk) { opacity: .45; text-decoration: line-through; }
+.amt { display: inline-flex; align-items: center; gap: 4px; justify-content: flex-end; }
+.amt input { width: 78px; text-align: right; font-weight: 600; }
+.amt input.edited { border-color: var(--warn, #c90); }
+.addrow { display: grid; grid-template-columns: 1fr 90px auto; gap: 6px; }
 td.r, th.r { white-space: nowrap; }
 @media (max-width: 420px) { .extra { grid-template-columns: 1fr 1fr; } }
 </style>
