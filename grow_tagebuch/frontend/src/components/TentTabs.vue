@@ -17,7 +17,7 @@ onMounted(() => { if (!tent.loaded) loadTents() })
     <button v-for="s in tent.list" :key="s.id" role="tab" :aria-selected="s.id === tent.id"
             :class="{ on: s.id === tent.id }" @click="pick(s.id)">
       <span class="name">{{ s.name }}</span>
-      <span class="sub">{{ s.run ? (MEDIUM[s.run.medium] || 'Erde') : 'leer' }}</span>
+      <span class="sub">{{ s.kind === 'anzucht' ? 'Anzucht' : s.run ? (MEDIUM[s.run.medium] || 'Erde') : 'leer' }}</span>
     </button>
   </nav>
 </template>

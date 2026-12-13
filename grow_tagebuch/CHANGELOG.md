@@ -1,3 +1,13 @@
+## 0.15.0
+
+- Anzucht als eigener Reiter: Ein Zelt kann jetzt die Art „Anzuchtbox“ haben (Mehr → Zelte). Sie bekommt einen eigenen
+  Durchgang und erscheint als Karteikarte „Anzucht“ neben den Zelten. Dort keine Klima- und Lichtauswertung (keine
+  Sensoren), nur Lichtzeiten zur Dokumentation.
+- Neues Ereignis „Umtopfen / Umzug“ an jeder Pflanze: Zeitpunkt, Topf alt → neu, Topfhöhe, Substrat und optional der Umzug
+  in einen anderen Durchgang (z. B. Anzuchtbox → Zelt 2). Beim Umzug zieht das ganze Tagebuch der Pflanze mit, die Tage seit
+  Auflaufen bleiben gleich. Auf „Heute“ in der Anzucht gibt es dafür den Knopf „Ins Zelt umziehen …“.
+- Pflanze zeigt, wo sie steht (Zelt/Anzuchtbox, Topf, Substrat); Substrat auch unter „Daten bearbeiten“.
+
 ## 0.14.1
 
 - Gießen: Das berechnete Rezept ist direkt in der Kanne änderbar – Haken raus zum Weglassen, Menge pro Kanne

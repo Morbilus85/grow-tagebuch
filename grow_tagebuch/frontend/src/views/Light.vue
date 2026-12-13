@@ -30,6 +30,7 @@ async function load() {
   const r = run.value
   if (pct.value && cal.value.level === 7) cal.value.level = 75
   if (!r) return
+  if (r.nursery) { form.value = { light_hours: r.run.light_hours, light_on_time: r.run.light_on_time }; info.value = null; return }
   form.value = { light_hours: r.run.light_hours, light_level: r.run.light_level, lamp_distance_cm: r.run.lamp_distance_cm }
   info.value = await api.get(`light/${r.run.setup_id}?hours=${r.run.light_hours}`)
 }
@@ -40,6 +41,13 @@ async function save() {
   await api.post('logs', { run_id: run.value.run.id, type: 'note', tags: ['licht'],
     text: `Licht: ${form.value.light_hours} h, ${lvl(fromController.value ? run.value.light.level : form.value.light_level)}, Abstand ${form.value.lamp_distance_cm} cm` })
   say('Lichteinstellung gespeichert')
+  load()
+}
+async function saveNursery() {
+  await api.patch(`runs/${run.value.run.id}`, form.value)
+  await api.post('logs', { run_id: run.value.run.id, type: 'note', tags: ['licht'],
+    text: `Licht Anzuchtbox: ${form.value.light_hours} h ab ${form.value.light_on_time} Uhr` })
+  say('Lichtzeiten gespeichert')
   load()
 }
 async function addCal() {
@@ -67,7 +75,21 @@ onMounted(load)
       <router-link :to="{ path: '/mehr/durchgaenge', query: { neu: 1, zelt: tent.id } }" class="btn primary">Durchgang anlegen</router-link>
     </div>
   </main>
-  <main class="page stack-lg" v-if="run">
+  <main class="page stack-lg" v-if="run?.nursery">
+    <TentTabs @change="load" />
+    <h1>Licht</h1>
+    <p class="small muted">{{ run.setup?.name }}<template v-if="run.setup?.lamp"> · {{ run.setup.lamp }}</template></p>
+    <form class="panel stack" @submit.prevent="saveNursery">
+      <h3>Lichtzeiten (Zeitschaltung der Box)</h3>
+      <div class="grid2">
+        <label class="field"><span>Stunden Licht</span><input type="number" step="0.5" min="0" max="24" v-model.number="form.light_hours" /></label>
+        <label class="field"><span>An um</span><input type="time" v-model="form.light_on_time" /></label>
+      </div>
+      <p class="small muted">Nur zur Dokumentation: Die Box hängt nicht in Home Assistant, die App rechnet hier kein PPFD/DLI.</p>
+      <button class="primary">Speichern</button>
+    </form>
+  </main>
+  <main class="page stack-lg" v-if="run && !run.nursery">
     <TentTabs @change="load" />
     <h1>Licht</h1>
     <p v-if="run.setup?.lamp" class="small muted">{{ run.setup.name }} · {{ run.setup.lamp }}</p>

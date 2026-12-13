@@ -368,3 +368,35 @@ def test_run_medium_chosen_at_start():
         new = c.post(f"/api/runs/{r2['id']}/abort", json={"reason": "Test", "restart": True}).json()["new_run"]
         assert new["medium"] == "rdwc"
         c.patch(f"/api/runs/{new['id']}", json={"status": "abgeschlossen"})
+
+
+def test_nursery_transplant_and_move():
+    with TestClient(app) as c:
+        assert c.post("/api/setups", json={"name": "X", "kind": "keller"}).status_code == 400
+        box = c.post("/api/setups", json={"name": "Anzuchtbox", "kind": "anzucht", "lamp": "AC Infinity Light Kit"}).json()
+        nursery = c.post("/api/runs", json={"name": "Anzucht", "setup_id": box["id"], "start_date": "2026-12-11",
+                                            "light_hours": 16, "light_on_time": "06:00"}).json()
+        tent = c.post("/api/setups", json={"name": "Zelt Ziel"}).json()
+        target = c.post("/api/runs", json={"name": "Ziel", "setup_id": tent["id"], "start_date": "2026-12-11"}).json()
+        p = c.post("/api/plants", json={"run_id": nursery["id"], "name": "THCV 1", "substrate": "Plagron Light Mix",
+                                         "planted_on": "2026-12-12", "sprouted_on": "2026-12-12"}).json()
+        c.post("/api/logs", json={"run_id": nursery["id"], "plant_id": p["id"], "type": "observation", "text": "Keimblätter"})
+
+        today = c.get("/api/today").json()
+        n = next(r for r in today["runs"] if r["run"]["id"] == nursery["id"])
+        assert n["nursery"] is True and n["climate"] is None and n["plants"][0]["location"]["nursery"] is True
+        assert any(t["id"] == target["id"] for t in n["targets"])
+        assert all(t["id"] != nursery["id"] for t in n["targets"])
+
+        assert c.post(f"/api/plants/{p['id']}/transplant", json={}).status_code == 400
+        r = c.post(f"/api/plants/{p['id']}/transplant", json={"pot_l_from": "0,1", "pot_l_to": 0.5}).json()
+        assert r["plant"]["pot_l"] == 0.5 and r["log"]["type"] == "transplant" and "0.1 l → 0.5 l" in r["log"]["text"]
+
+        r = c.post(f"/api/plants/{p['id']}/transplant", json={"pot_l_to": 20, "substrate": "Floragard + Wurmhumus",
+                                                               "target_run_id": target["id"]}).json()
+        assert r["plant"]["run_id"] == target["id"] and r["plant"]["substrate"] == "Floragard + Wurmhumus"
+        assert r["log"]["from_run_id"] == nursery["id"] and "Umzug: Anzuchtbox → Zelt Ziel" in r["log"]["text"]
+        logs = c.get(f"/api/logs?plant_id={p['id']}").json()
+        assert len(logs) == 3 and all(l["run_id"] == target["id"] for l in logs)
+        assert c.get(f"/api/logs?run_id={nursery['id']}").json() == []
+        assert c.get(f"/api/plants/{p['id']}").json()["location"]["nursery"] is False

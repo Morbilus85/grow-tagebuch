@@ -39,7 +39,7 @@ async function load() {
   const [t, se] = await Promise.all([api.get('today'), api.get('setups'), loadTents()])
   runs.value = t.runs
   setups.value = se
-  if (!setupId.value) return
+  if (!setupId.value || setup.value?.kind === 'anzucht') return
   offset.value = setup.value?.leaf_offset ?? 1
   ;[rows.value, live.value] = await Promise.all([api.get(`climate/${setupId.value}?hours=${hours.value}`),
     api.get(`climate/${setupId.value}/live`).catch(() => null)])
@@ -94,6 +94,11 @@ onUnmounted(() => chart?.destroy())
       <h1>Klima</h1>
       <router-link v-if="setupId" class="btn ghost" :to="{ path: '/ki/neu', query: { zelt: setupId } }">KI fragen</router-link>
     </div>
+    <div v-if="setup?.kind === 'anzucht'" class="panel empty stack">
+      <p class="muted">„{{ setup.name }}“ ist eine Anzuchtbox ohne Sensoren in Home Assistant – hier gibt es keinen Klimaverlauf.
+        Sobald die Pflanzen im Zelt stehen, siehst du das Klima unter dem Zelt-Reiter.</p>
+    </div>
+    <template v-else>
     <p v-if="!shown.length" class="small muted">Kein aktiver Durchgang in diesem Zelt – Zielbereiche erst mit Pflanzen.</p>
     <template v-for="r in shown" :key="r.run.id">
       <p v-if="shown.length > 1" class="small muted">{{ r.run.name }}</p>
@@ -130,5 +135,6 @@ onUnmounted(() => chart?.destroy())
       <p v-if="!rows.length" class="empty muted">Noch keine Aufzeichnung. Die App speichert alle 10 Minuten einen Messwert, sobald sie als Add-on läuft.</p>
     </div>
     <p class="small muted">VPD-Zielbereiche: Sämling 0,4–0,8, Wachstum 0,8–1,2, Blüte 1,0–1,5, Reife 1,2–1,6 kPa. Bewertet wird Blatt-VPD.</p>
+    </template>
   </main>
 </template>

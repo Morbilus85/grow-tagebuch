@@ -66,8 +66,15 @@ onUnmounted(() => clearInterval(timer))
           <span v-if="c.next_task" class="small muted"><br />Nächster Schritt {{ fmt.date(c.next_task.due_on) }}: {{ c.next_task.title }}</span>
         </router-link>
 
-        <ClimateStrip :climate="r.climate" :light="r.light" :setup-id="r.run.setup_id" :run-id="r.run.id" />
-        <p v-for="m in r.light.messages" :key="m" class="note warn small">{{ m }}</p>
+        <div v-if="r.nursery" class="panel nursery small">
+          <strong>Anzuchtbox</strong><template v-if="r.setup?.lamp"> · {{ r.setup.lamp }}</template>
+          · Licht {{ fmt.n(r.run.light_hours, 0) }}/{{ fmt.n(24 - r.run.light_hours, 0) }} ab {{ r.run.light_on_time }} Uhr
+          <span class="muted"><br />Keine Sensoren – Klima und Licht prüft die App hier nicht. Fertige Pflanzen über „Ins Zelt“ umziehen.</span>
+        </div>
+        <template v-else>
+          <ClimateStrip :climate="r.climate" :light="r.light" :setup-id="r.run.setup_id" :run-id="r.run.id" />
+          <p v-for="m in r.light.messages" :key="m" class="note warn small">{{ m }}</p>
+        </template>
 
         <router-link v-if="r.reservoir" :to="{ path: '/giessen', query: { run: r.run.id } }" class="panel res">
           <div class="row between"><strong>Reservoir</strong>
@@ -87,7 +94,7 @@ onUnmounted(() => clearInterval(timer))
         </div>
 
         <div v-if="!r.plants.length" class="panel empty stack">
-          <h2>Noch keine Pflanzen</h2>
+          <h2>{{ r.nursery ? 'Nichts in der Anzucht' : 'Noch keine Pflanzen' }}</h2>
           <p class="muted">Trage deine Samen ein – mit Datum Einweichen, Gesetzt und Aufgelaufen.</p>
           <router-link :to="`/run/${r.run.id}`" class="btn primary">Pflanze anlegen</router-link>
         </div>
@@ -133,6 +140,9 @@ onUnmounted(() => clearInterval(timer))
           <router-link v-if="s.last_log" :to="`/pflanze/${s.plant.id}`" class="small muted lastlog">
             Letzter Eintrag: {{ LOG_TYPES[s.last_log.type] || 'Notiz' }}, {{ fmt.dt(s.last_log.ts) }}<template v-if="s.last_log.text"> – {{ s.last_log.text }}</template>
           </router-link>
+          <p v-if="s.plant.pot_l || s.plant.substrate" class="small muted">
+            {{ s.plant.pot_l ? fmt.vol(s.plant.pot_l) + ' Topf' : '' }}{{ s.plant.pot_l && s.plant.substrate ? ' · ' : '' }}{{ s.plant.substrate }}
+          </p>
           <p class="small muted" v-if="s.last_watering && !rdwc(r)">
             Zuletzt gegossen {{ s.last_watering.days_ago === 0 ? 'heute' : s.last_watering.days_ago === 1 ? 'gestern' : `vor ${s.last_watering.days_ago} Tagen` }}
             ({{ fmt.vol(s.last_watering.volume_l) }})
@@ -144,6 +154,7 @@ onUnmounted(() => clearInterval(timer))
             <router-link class="btn" :to="{ path: '/eintrag', query: { plant: s.plant.id, type: 'measurement' } }">Höhe</router-link>
             <router-link class="btn" :to="{ path: '/eintrag', query: { plant: s.plant.id } }">Eintrag</router-link>
           </div>
+          <router-link v-if="r.nursery" class="btn move" :to="{ path: `/pflanze/${s.plant.id}`, query: { umtopfen: 1, umzug: 1 } }">Ins Zelt umziehen …</router-link>
         </article>
         </div>
       </section>
@@ -157,6 +168,8 @@ onUnmounted(() => clearInterval(timer))
 
 <style scoped>
 .res { display: block; text-decoration: none; }
+.nursery { border-color: var(--leaf); line-height: 1.5; }
+.move { margin-top: 8px; border-color: var(--leaf); color: var(--leaf); }
 .res p { margin: 4px 0 0; }
 .add { display: flex; gap: 14px; align-items: center; text-decoration: none; border-style: dashed; }
 .add .plus { font-size: 1.8rem; line-height: 1; color: var(--leaf); width: 32px; text-align: center; }

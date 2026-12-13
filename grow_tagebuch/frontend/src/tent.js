@@ -22,6 +22,7 @@ export async function loadTents() {
   tent.runs = active
   tent.list = setups.filter((s) => s.status !== 'abgebaut' && (s.status === 'aktiv' || active.some((r) => r.setup_id === s.id)))
     .map((s) => ({ ...s, run: active.find((r) => r.setup_id === s.id) || null }))
+    .sort((a, b) => (a.kind === 'anzucht') - (b.kind === 'anzucht') || a.id - b.id)
   if (!tent.list.some((s) => s.id === tent.id)) setTent(tent.list[0]?.id || setups[0]?.id)
   tent.loaded = true
   return tent

@@ -219,7 +219,10 @@ def _run_text(session: Session, run: Run, setup: Optional[Setup]) -> str:
     lines = [f"Durchgang „{run.name}“, Start {run.start_date:%d.%m.%Y}, Lichtplan {_f(run.light_hours, 0)} h ab {run.light_on_time}, "
              f"Lampe {run.light_level or '–'}{' % gedimmt' if setup and setup.light_unit == 'prozent' else ' (Stufe)'}, "
              f"Lampe–Spitze {run.lamp_distance_cm or '–'} cm"]
-    if setup:
+    if services.is_nursery(setup):
+        lines.append(f"Ort: Anzuchtbox „{setup.name}“ ({setup.lamp or 'LED-Leisten'}) – Pflanzen werden hier vorgezogen und "
+                     "ziehen später in ein Zelt um. Keine Sensoren, kein Lichtmodell; Licht per Zeitschaltung.")
+    elif setup:
         lines.append(f"Zelt „{setup.name}“ {setup.width_cm or '?'}×{setup.depth_cm or '?'}×{setup.height_cm or '?'} cm, "
                      f"Lampe {setup.lamp or 'Ionframe EVO4 (Vollspektrum-LED, Stufen 1–10)'}")
     medium = services.run_medium(run, setup)
@@ -259,7 +262,9 @@ def _plant_block(session: Session, plant: Plant, run: Run, setup: Optional[Setup
     status = services.plant_status(session, plant, run, setup, today)
     ph = status["phase"]
     names = {p.key: p.name for p in session.exec(select(Product)).all()}
-    lines = [f"Pflanze „{plant.name}“ (Status {plant.status}), Topf {_f(plant.pot_l, 0)} l",
+    lines = [f"Pflanze „{plant.name}“ (Status {plant.status}), Topf {_f(plant.pot_l, 2)} l"
+             + (f", Substrat {plant.substrate}" if plant.substrate else "")
+             + (" – steht in der Anzuchtbox" if services.is_nursery(setup) else ""),
              f"Phase: {ph['label']}, Tag {ph['day'] or '–'} seit Auflaufen, Woche {ph['week'] or '–'}"
              + (f", Blütewoche {ph['bloom_week']}" if ph.get("bloom_week") else "")
              + (f", voraussichtliche Ernte {ph['harvest_date']} (in {ph['days_to_harvest']} Tagen)" if ph.get("harvest_date") else ""),

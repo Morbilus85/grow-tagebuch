@@ -92,7 +92,7 @@ onMounted(load)
           </select>
         </label>
         <label class="field"><span>Art</span>
-          <select v-model="f.type"><option v-for="(l, k) in LOG_TYPES" :key="k" :value="k" v-show="!['pest', 'treatment'].includes(k) || f.type === k">{{ l }}</option></select>
+          <select v-model="f.type"><option v-for="(l, k) in LOG_TYPES" :key="k" :value="k" v-show="!['pest', 'treatment', 'transplant'].includes(k) || f.type === k">{{ l }}</option></select>
         </label>
       </div>
       <label class="field"><span>Zeitpunkt</span><input type="datetime-local" v-model="ts" /></label>

@@ -172,6 +172,11 @@ def case_phase(session: Session, case) -> tuple[str, Optional[int]]:
 MEDIA = ("erde", "rdwc")
 
 
+def is_nursery(setup: Optional[Setup]) -> bool:
+    """Anzuchtbox: eigener Ort ohne Sensoren und Lichtmodell, Pflanzen ziehen später ins Zelt um."""
+    return bool(setup and setup.kind == "anzucht")
+
+
 def run_medium(run: Optional[Run], setup: Optional[Setup] = None) -> str:
     """Anbaumedium des Durchgangs (erde | rdwc); ohne Angabe gilt die Vorauswahl des Zelts."""
     if run is not None and run.medium:
@@ -203,6 +208,8 @@ def plant_status(session: Session, plant: Plant, run: Run, setup: Optional[Setup
     now_list = [t for t in tr if t["status"] == "jetzt" and t["suitability"] != "abraten"]
     return {
         "plant": plant.model_dump(),
+        "location": {"setup_id": setup.id if setup else None, "setup_name": setup.name if setup else None,
+                     "run_name": run.name, "nursery": is_nursery(setup)},
         "strain": strain.model_dump() if strain else None,
         "phase": ph.dict(),
         "last_watering": {"ts": last_water.ts.isoformat(), "volume_l": last_water.volume_l, "type": last_water.type,

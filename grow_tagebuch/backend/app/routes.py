@@ -82,6 +82,22 @@ async def today(session: Session = S):
         setup = session.get(Setup, run.setup_id)
         plants = session.exec(select(Plant).where(Plant.run_id == run.id, Plant.status == "aktiv").order_by(Plant.id)).all()
         statuses = [services.plant_status(session, p, run, setup) for p in plants]
+        if services.is_nursery(setup):
+            out.append({
+                "reservoir": None,
+                "medium": services.run_medium(run, setup),
+                "nursery": True,
+                "run": {**run.model_dump(), "medium": services.run_medium(run, setup)},
+                "setup": setup.model_dump(),
+                "plants": statuses,
+                "climate": None,
+                "light": {"messages": [], "hours": run.light_hours, "on_time": run.light_on_time},
+                "tasks": [t.model_dump() for t in services.tasks_due(session, run.id)],
+                "cases": services.open_cases(session, run.id),
+                "targets": [{"id": r.id, "name": r.name, "setup": (session.get(Setup, r.setup_id) or Setup(name="?")).name}
+                            for r in runs if r.id != run.id and not services.is_nursery(session.get(Setup, r.setup_id))],
+            })
+            continue
         live = await climate.read_live(session, run.setup_id)
         lead_phase = next((s["phase"]["phase"] for s in statuses if s["phase"]["phase"] in climate.VPD_TARGETS), None)
         vpd_rng = climate.VPD_TARGETS.get(lead_phase)
@@ -116,6 +132,7 @@ async def today(session: Session = S):
             res = reservoir.status(_reservoir_logs(session, run.id), live_water_temp=live.get("water_temp"))
         out.append({
             "reservoir": res,
+            "nursery": False,
             "medium": medium,
             "run": {**run.model_dump(), "medium": medium},
             "setup": setup.model_dump() if setup else None,
@@ -478,6 +495,90 @@ def update_plant(pid: int, data: dict, session: Session = S):
     return plant
 
 
+def _pot(v) -> Optional[float]:
+    if v in (None, ""):
+        return None
+    try:
+        f = float(str(v).replace(",", "."))
+    except ValueError:
+        raise HTTPException(400, "Topfgröße muss eine Zahl (Liter) sein")
+    if not 0 < f <= 500:
+        raise HTTPException(400, "Topfgröße außerhalb 0–500 l")
+    return f
+
+
+@api.post("/plants/{pid}/transplant")
+def transplant_plant(pid: int, data: dict, session: Session = S):
+    """Umtopfen und/oder Umzug in einen anderen Durchgang (z. B. Anzuchtbox → Zelt).
+
+    Beim Umzug ziehen alle Einträge und KI-Gespräche der Pflanze mit, damit die Historie ab dem Einweichen
+    im neuen Durchgang steht. Aus pflanzenbezogenen Schädlingsfällen des alten Durchgangs wird sie ausgetragen."""
+    from .models import AiChat, PestCase
+    plant = _get(session, Plant, pid)
+    if plant.status != "aktiv":
+        raise HTTPException(400, "Pflanze ist nicht aktiv")
+    old_run = session.get(Run, plant.run_id)
+    target_id = data.get("target_run_id")
+    target = None
+    if target_id not in (None, "", plant.run_id):
+        target = _get(session, Run, int(target_id))
+        if target.status != "aktiv":
+            raise HTTPException(400, "Ziel-Durchgang ist nicht aktiv")
+    pot_to = _pot(data.get("pot_l_to"))
+    substrate = (data.get("substrate") or "").strip()
+    if not target and pot_to is None and not substrate:
+        raise HTTPException(400, "Neue Topfgröße, Substrat oder Ziel-Durchgang angeben")
+    pot_from = _pot(data["pot_l_from"]) if data.get("pot_l_from") not in (None, "") else plant.pot_l
+    try:
+        ts = datetime.fromisoformat(data["ts"]) if data.get("ts") else now()
+    except ValueError:
+        raise HTTPException(400, "Zeitpunkt ungültig")
+
+    parts = []
+    if pot_to is not None or pot_from is not None:
+        a = f"{pot_from:g} l" if pot_from is not None else "?"
+        b = f"{pot_to:g} l" if pot_to is not None else "gleicher Topf"
+        parts.append(f"Topf {a} → {b}")
+    if substrate:
+        parts.append(f"Substrat: {substrate}" + (f" (vorher {plant.substrate})" if plant.substrate and plant.substrate != substrate else ""))
+    if target:
+        old_setup = session.get(Setup, old_run.setup_id) if old_run else None
+        new_setup = session.get(Setup, target.setup_id)
+        parts.append(f"Umzug: {old_setup.name if old_setup else '?'} → {new_setup.name if new_setup else '?'} ({target.name})")
+    head = "Umgetopft" if (pot_to is not None or substrate) else "Umgezogen"
+    text = f"{head}. " + "; ".join(parts)
+    if (data.get("text") or "").strip():
+        text += "\n" + data["text"].strip()
+
+    if target:
+        for l in session.exec(select(LogEntry).where(LogEntry.plant_id == plant.id)).all():
+            l.run_id = target.id
+            session.add(l)
+        for c in session.exec(select(AiChat).where(AiChat.plant_id == plant.id)).all():
+            c.run_id = target.id
+            session.add(c)
+        for c in session.exec(select(PestCase).where(PestCase.run_id == old_run.id, PestCase.scope == "pflanzen")).all():
+            if plant.id in (c.plant_ids or []):
+                c.plant_ids = [x for x in c.plant_ids if x != plant.id]
+                session.add(c)
+        plant.run_id = target.id
+    if pot_to is not None:
+        plant.pot_l = pot_to
+    if data.get("pot_height_cm") not in (None, ""):
+        plant.pot_height_cm = int(data["pot_height_cm"])
+    if substrate:
+        plant.substrate = substrate
+    entry = LogEntry(run_id=plant.run_id, plant_id=plant.id, type="transplant", ts=ts, text=text,
+                     pot_l_from=pot_from, pot_l_to=pot_to, substrate=substrate or None,
+                     from_run_id=old_run.id if target and old_run else None)
+    session.add(plant)
+    session.add(entry)
+    session.commit()
+    session.refresh(entry)
+    log.info("Pflanze %s: %s", plant.id, text.replace("\n", " "))
+    return {"plant": plant.model_dump(mode="json"), "log": _log_dict(session, entry)}
+
+
 @api.delete("/plants/{pid}")
 def delete_plant(pid: int, session: Session = S):
     from .models import AiChat
@@ -752,11 +853,20 @@ def create_setup(data: dict, session: Session = S):
         raise HTTPException(400, "Name fehlt")
     _check_leaf_offset(data)
     _check_unit(data)
+    _check_kind(data)
     s = _apply(Setup(name=data["name"].strip()), {k: v for k, v in data.items() if k in SETUP_FIELDS})
     session.add(s)
     session.commit()
     session.refresh(s)
     return {**s.model_dump(), "equipment": [], "sensors": []}
+
+
+SETUP_KINDS = ("zelt", "anzucht", "hochbeet", "freiland")
+
+
+def _check_kind(data: dict) -> None:
+    if "kind" in data and data["kind"] not in SETUP_KINDS:
+        raise HTTPException(400, "Art muss „zelt“ oder „anzucht“ sein")
 
 
 def _check_unit(data: dict) -> None:
@@ -781,6 +891,7 @@ def _check_leaf_offset(data: dict) -> None:
 def update_setup(sid: int, data: dict, session: Session = S):
     _check_leaf_offset(data)
     _check_unit(data)
+    _check_kind(data)
     s = _apply(_get(session, Setup, sid), data)
     session.add(s)
     session.commit()

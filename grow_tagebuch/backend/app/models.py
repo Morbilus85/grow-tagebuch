@@ -17,7 +17,7 @@ def now() -> datetime:
 class Setup(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str
-    kind: str = "zelt"  # zelt | hochbeet | freiland
+    kind: str = "zelt"  # zelt | anzucht (Anzuchtbox, ohne Sensoren) | hochbeet | freiland
     indoor: bool = True
     width_cm: Optional[int] = None
     depth_cm: Optional[int] = None
@@ -168,6 +168,7 @@ class Plant(SQLModel, table=True):
     name: str
     pot_l: Optional[float] = None
     pot_height_cm: int = 30
+    substrate: str = ""  # aktuelles Substrat, z. B. „Plagron Light Mix“ (Umtopfen setzt es)
     germ_method: Optional[str] = None  # Schlüssel aus germination_data
     soaked_at: Optional[datetime] = None  # genauer Startzeitpunkt des Einweichens
     soaked_on: Optional[date] = None
@@ -203,7 +204,7 @@ class LogEntry(SQLModel, table=True):
     plant_id: Optional[int] = Field(default=None, foreign_key="plant.id", index=True)
     run_id: int = Field(foreign_key="run.id", index=True)
     ts: datetime = Field(default_factory=now, index=True)
-    type: str  # watering, feeding, foliar, top_dress, training, defoliation, observation, problem, pest, measurement, phase, harvest, note
+    type: str  # transplant, watering, feeding, foliar, top_dress, training, defoliation, observation, problem, pest, measurement, phase, harvest, note
     text: str = ""
     tags: list = Field(default_factory=list, sa_column=Column(JSON))
     # Gießen
@@ -221,6 +222,11 @@ class LogEntry(SQLModel, table=True):
     nodes: Optional[int] = None  # Anzahl Nodien am Haupttrieb
     # Training
     technique_key: Optional[str] = None
+    # Umtopfen / Umzug (type=transplant)
+    pot_l_from: Optional[float] = None
+    pot_l_to: Optional[float] = None
+    substrate: Optional[str] = None
+    from_run_id: Optional[int] = None  # Umzug: vorheriger Durchgang (kein FK, nur Verweis)
     # Produkte: [{product_key, amount, unit, per_l, application}]
     products: list = Field(default_factory=list, sa_column=Column(JSON))
     # RDWC-Reservoir (type=reservoir)

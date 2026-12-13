@@ -7,7 +7,8 @@ const ROLES = { temp: 'Temperatur', rh: 'Luftfeuchte', vpd: 'VPD', light_level: 
   exhaust_level: 'Abluft Stufe bzw. % (fan.*)', water_temp: 'Wassertemperatur (RDWC)', heater_switch: 'Heizung', heatmat_switch: 'Heizmatte', room_temp: 'Raum Temperatur', room_rh: 'Raum Feuchte' }
 const MEDIUM = { erde: 'Erde', rdwc: 'RDWC (Hydro)' }
 const STATUS = { geplant: 'geplant', aktiv: 'in Betrieb', abgebaut: 'abgebaut' }
-const FIELDS = ['name', 'width_cm', 'depth_cm', 'height_cm', 'lamp', 'lamp_hang_cm', 'medium', 'status', 'notes', 'leaf_offset', 'light_unit']
+const KIND = { zelt: 'Zelt', anzucht: 'Anzuchtbox (Pflanzen ziehen später ins Zelt)' }
+const FIELDS = ['name', 'kind', 'width_cm', 'depth_cm', 'height_cm', 'lamp', 'lamp_hang_cm', 'medium', 'status', 'notes', 'leaf_offset', 'light_unit']
 const UNIT = { stufe: 'Stufen 1–10 (AC Infinity)', prozent: 'Dimmung in % (z. B. 0–10 V)' }
 const CAT = { zelt: 'Zelt', licht: 'Lampe', abluft: 'Abluft', filter: 'Filter', umluft: 'Umluft', controller: 'Steuerung',
   hydro: 'RDWC/Hydro', heizmatte: 'Heizmatte', heizung: 'Heizung', topf: 'Töpfe', messgeraet: 'Messgerät', sonstiges: 'Sonstiges' }
@@ -53,7 +54,7 @@ async function remove(s) {
   try { await api.del(`setups/${s.id}`); say('Zelt gelöscht'); open.value = null; load() } catch (e) { say(e.message) }
 }
 async function create() {
-  const s = await api.post('setups', { ...newTent.value, kind: 'zelt', indoor: true })
+  const s = await api.post('setups', { kind: 'zelt', ...newTent.value, indoor: true })
   newTent.value = null
   await load()
   open.value = s.id
@@ -66,12 +67,13 @@ onMounted(load)
     <div>
       <router-link to="/mehr" class="small muted">Zurück</router-link>
       <div class="row between" style="margin-top:8px"><h1>Zelte</h1>
-        <button class="ghost" @click="newTent = newTent ? null : { name: '', width_cm: 100, depth_cm: 100, height_cm: 200, lamp: '', medium: 'erde', status: 'geplant' }">{{ newTent ? 'Abbrechen' : 'Neues Zelt' }}</button></div>
-      <p class="small muted">Jedes Zelt hat eigene Sensoren, Klimaverlauf, Klima-Alarm und Lichtkalibrierung. Durchgänge werden einem Zelt zugeordnet.</p>
+        <button class="ghost" @click="newTent = newTent ? null : { name: '', kind: 'zelt', width_cm: 100, depth_cm: 100, height_cm: 200, lamp: '', medium: 'erde', status: 'geplant' }">{{ newTent ? 'Abbrechen' : 'Neues Zelt' }}</button></div>
+      <p class="small muted">Jedes Zelt hat eigene Sensoren, Klimaverlauf, Klima-Alarm und Lichtkalibrierung. Durchgänge werden einem Zelt zugeordnet. Eine Anzuchtbox ist ein eigener Ort ohne Sensoren – ihre Pflanzen ziehen per „Umtopfen / Umzug“ ins Zelt.</p>
     </div>
 
     <form v-if="newTent" class="panel stack" @submit.prevent="create">
       <label class="field"><span>Name</span><input v-model="newTent.name" placeholder="z. B. Homebox Abstellraum" required /></label>
+      <label class="field"><span>Art</span><select v-model="newTent.kind"><option v-for="(l, k) in KIND" :key="k" :value="k">{{ l }}</option></select></label>
       <div class="grid3">
         <label class="field"><span>Breite (cm)</span><input type="number" v-model.number="newTent.width_cm" /></label>
         <label class="field"><span>Tiefe (cm)</span><input type="number" v-model.number="newTent.depth_cm" /></label>
@@ -99,6 +101,7 @@ onMounted(load)
 
         <div v-if="open === s.id" class="stack edit">
           <label class="field"><span>Name</span><input v-model="s.name" /></label>
+          <label class="field"><span>Art</span><select v-model="s.kind"><option v-for="(l, k) in KIND" :key="k" :value="k">{{ l }}</option></select></label>
           <div class="grid3">
             <label class="field"><span>Breite (cm)</span><input type="number" v-model.number="s.width_cm" /></label>
             <label class="field"><span>Tiefe (cm)</span><input type="number" v-model.number="s.depth_cm" /></label>

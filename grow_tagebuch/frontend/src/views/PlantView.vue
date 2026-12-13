@@ -21,6 +21,10 @@ const abort = ref(null)
 const strain = ref(null)
 const chats = ref([])
 const AMPEL = { unauffaellig: ['Unauffällig', 'ok'], beobachten: ['Beobachten', 'warn'], handeln: ['Handeln', 'bad'] }
+const tp = ref(null) // Umtopfen / Umzug
+const targets = ref([])
+const substrates = ref([])
+const nowLocal = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 const chatOf = (l) => (l.tags || []).map((t) => /^ai_chat:(\d+)$/.exec(t)).find(Boolean)?.[1]
 
 async function load() {
@@ -33,11 +37,36 @@ async function load() {
   form.value = { ...s.value.plant, soaked_at: s.value.plant.soaked_at ? s.value.plant.soaked_at.slice(0, 16) : null }
   if (!germMethods.value.length) germMethods.value = (await api.get('germination')).methods
   if (s.value.plant.strain_id && strain.value?.id !== s.value.plant.strain_id) strain.value = await api.get(`strains/${s.value.plant.strain_id}`)
+  if (route.query.umtopfen && !tp.value && s.value.plant.status === 'aktiv') openTransplant(!!route.query.umzug)
+}
+async function openTransplant(move = false) {
+  if (tp.value) { tp.value = null; return }
+  const [runs, setups, soils] = await Promise.all([api.get('runs'), api.get('setups'), api.get('soils')])
+  const name = (id) => setups.find((x) => x.id === id)?.name || '?'
+  targets.value = runs.filter((r) => r.status === 'aktiv' && r.id !== s.value.plant.run_id)
+    .map((r) => ({ id: r.id, label: `${name(r.setup_id)} – ${r.name}`, nursery: setups.find((x) => x.id === r.setup_id)?.kind === 'anzucht' }))
+    .sort((a, b) => a.nursery - b.nursery)
+  substrates.value = [...new Set([s.value.plant.substrate, ...soils.map((x) => x.name)].filter(Boolean))]
+  const first = targets.value.find((t) => !t.nursery)
+  tp.value = { ts: nowLocal(), pot_l_from: s.value.plant.pot_l, pot_l_to: null, pot_height_cm: null, substrate: '',
+    move: move && !!first, target_run_id: first?.id || null, text: '' }
+}
+async function doTransplant() {
+  const f = tp.value
+  const body = { ts: f.ts ? f.ts + ':00' : null, pot_l_from: f.pot_l_from, pot_l_to: f.pot_l_to, pot_height_cm: f.pot_height_cm,
+    substrate: f.substrate, text: f.text, target_run_id: f.move ? f.target_run_id : null }
+  try {
+    await api.post(`plants/${s.value.plant.id}/transplant`, body)
+  } catch (e) { say(e.message); return }
+  tp.value = null
+  say(body.target_run_id ? `${s.value.plant.name} umgezogen` : `${s.value.plant.name} umgetopft`)
+  router.replace({ path: route.path })
+  load()
 }
 async function save() {
   const f = form.value
   if (f.soaked_at && f.soaked_at.length === 16) f.soaked_at += ':00'
-  const keys = ['germ_method', 'soaked_at', 'name', 'pot_l', 'pot_height_cm', 'soaked_on', 'planted_on', 'sprouted_on', 'preflower_on', 'flip_on',
+  const keys = ['germ_method', 'soaked_at', 'name', 'pot_l', 'substrate', 'pot_height_cm', 'soaked_on', 'planted_on', 'sprouted_on', 'preflower_on', 'flip_on',
     'harvested_on', 'feed_factor', 'mg_deficiency_flag', 'notes', 'status']
   const body = Object.fromEntries(keys.map((k) => [k, f[k] === '' ? null : f[k]]))
   await api.patch(`plants/${s.value.plant.id}`, body)
@@ -103,6 +132,10 @@ onMounted(load)
         <div class="day num" v-if="s.phase.day"><small>Tag</small>{{ s.phase.day }}</div>
       </div>
       <span class="chip ok">{{ s.phase.label }}</span>
+      <p class="small muted" style="margin-top:6px">
+        Steht in: <strong>{{ s.location?.setup_name }}</strong><template v-if="s.location?.nursery"> (Anzucht)</template>
+        <template v-if="s.plant.pot_l"> · {{ fmt.vol(s.plant.pot_l) }} Topf</template><template v-if="s.plant.substrate"> · {{ s.plant.substrate }}</template>
+      </p>
       <PhaseBar v-if="s.phase.day" :phase="s.phase" :sprouted="s.plant.sprouted_on" />
       <p v-if="s.phase.auto_mapping_note" class="small muted" style="margin-top:8px">{{ s.phase.auto_mapping_note }}</p>
     </div>
@@ -164,8 +197,33 @@ onMounted(load)
       <button v-else-if="!s.plant.sprouted_on" class="primary" @click="setDate('sprouted_on', 'Aufgelaufen')">Heute aufgelaufen</button>
       <button v-else-if="!s.plant.preflower_on && s.strain?.auto !== false" @click="setDate('preflower_on', 'Vorblüte')">Vorblüte heute bestätigen</button>
       </template>
+      <button v-if="s.plant.status === 'aktiv'" :class="s.location?.nursery ? 'primary' : ''" @click="openTransplant(s.location?.nursery)">
+        {{ tp ? 'Umtopfen schließen' : s.location?.nursery ? 'Umtopfen / ins Zelt' : 'Umtopfen / Umzug' }}</button>
       <button class="ghost" @click="edit = !edit">{{ edit ? 'Schließen' : 'Daten bearbeiten' }}</button>
     </div>
+
+    <form v-if="tp" class="panel stack tp" @submit.prevent="doTransplant">
+      <h3>Umtopfen / Umzug</h3>
+      <label class="field"><span>Zeitpunkt</span><input type="datetime-local" v-model="tp.ts" /></label>
+      <div class="grid3">
+        <label class="field"><span>Topf bisher (l)</span><input type="number" step="any" min="0" v-model.number="tp.pot_l_from" placeholder="unbekannt" /></label>
+        <label class="field"><span>Neuer Topf (l)</span><input type="number" step="any" min="0" v-model.number="tp.pot_l_to" placeholder="gleich" /></label>
+        <label class="field"><span>Topfhöhe neu (cm)</span><input type="number" min="0" v-model.number="tp.pot_height_cm" placeholder="gleich" /></label>
+      </div>
+      <label class="field"><span>Substrat</span><input v-model="tp.substrate" list="substrates" :placeholder="s.plant.substrate || 'z. B. Floragard + Wurmhumus'" />
+        <datalist id="substrates"><option v-for="x in substrates" :key="x" :value="x" /></datalist></label>
+      <label class="row"><input type="checkbox" v-model="tp.move" :disabled="!targets.length" style="width:auto;min-height:auto" />
+        Umzug in einen anderen Durchgang (z. B. Anzuchtbox → Zelt)</label>
+      <label v-if="tp.move" class="field"><span>Ziel</span>
+        <select v-model="tp.target_run_id"><option v-for="t in targets" :key="t.id" :value="t.id">{{ t.label }}</option></select></label>
+      <p v-if="!targets.length" class="small muted">Kein anderer aktiver Durchgang – für einen Umzug zuerst im Zielzelt einen Durchgang anlegen.</p>
+      <p v-if="tp.move" class="small muted">Das ganze Tagebuch der Pflanze zieht mit, die Tage seit Auflaufen bleiben gleich.</p>
+      <label class="field"><span>Notiz</span><input v-model="tp.text" placeholder="z. B. Wurzeln schon am Rand, Ballen fest" /></label>
+      <div class="row between">
+        <button type="button" class="ghost" @click="tp = null">Abbrechen</button>
+        <button class="primary">Speichern</button>
+      </div>
+    </form>
 
     <form v-if="edit" class="panel stack" @submit.prevent="save">
       <label class="field"><span>Name</span><input v-model="form.name" /></label>
@@ -188,6 +246,7 @@ onMounted(load)
       <div class="grid3">
         <label class="field"><span>Topf (l)</span><input type="number" step="any" v-model.number="form.pot_l" /></label>
         <label class="field"><span>Topfhöhe (cm)</span><input type="number" v-model.number="form.pot_height_cm" /></label>
+        <label class="field"><span>Substrat</span><input v-model="form.substrate" /></label>
         <label class="field"><span>Düngefaktor</span><input type="number" step="any" min="0" max="1.5" v-model.number="form.feed_factor" /></label>
       </div>
       <label class="row"><input type="checkbox" v-model="form.mg_deficiency_flag" style="width:auto;min-height:auto" />
@@ -289,6 +348,7 @@ onMounted(load)
 .ki { border-color: var(--leaf); }
 .kirow { display: block; text-decoration: none; color: inherit; border-left: 3px solid var(--line); padding: 2px 0 4px 12px; }
 .germ { border-color: var(--leaf); }
+.tp { border-color: var(--leaf); }
 .trow { display: block; text-decoration: none; border-left: 3px solid var(--line); padding: 4px 0 6px 12px; }
 .trow.jetzt { border-color: var(--leaf); }
 .trow.warten { border-color: var(--amber); }
