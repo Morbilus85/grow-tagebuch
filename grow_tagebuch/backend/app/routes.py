@@ -489,10 +489,25 @@ async def test_notify(data: Optional[dict] = None, session: Session = S):
 @api.patch("/plants/{pid}")
 def update_plant(pid: int, data: dict, session: Session = S):
     plant = _apply(_get(session, Plant, pid), data)
+    if "run_id" in data:
+        _get(session, Run, int(plant.run_id))
+        _follow_run(session, plant)
     session.add(plant)
     session.commit()
     session.refresh(plant)
     return plant
+
+
+def _follow_run(session: Session, plant: Plant) -> None:
+    """Einträge und KI-Gespräche einer Pflanze gehören immer zu ihrem aktuellen Durchgang."""
+    from .models import AiChat
+    for l in session.exec(select(LogEntry).where(LogEntry.plant_id == plant.id, LogEntry.run_id != plant.run_id)).all():
+        l.run_id = plant.run_id
+        session.add(l)
+    for c in session.exec(select(AiChat).where(AiChat.plant_id == plant.id)).all():
+        if c.run_id != plant.run_id:
+            c.run_id = plant.run_id
+            session.add(c)
 
 
 def _pot(v) -> Optional[float]:
@@ -513,7 +528,7 @@ def transplant_plant(pid: int, data: dict, session: Session = S):
 
     Beim Umzug ziehen alle Einträge und KI-Gespräche der Pflanze mit, damit die Historie ab dem Einweichen
     im neuen Durchgang steht. Aus pflanzenbezogenen Schädlingsfällen des alten Durchgangs wird sie ausgetragen."""
-    from .models import AiChat, PestCase
+    from .models import PestCase
     plant = _get(session, Plant, pid)
     if plant.status != "aktiv":
         raise HTTPException(400, "Pflanze ist nicht aktiv")
@@ -551,17 +566,12 @@ def transplant_plant(pid: int, data: dict, session: Session = S):
         text += "\n" + data["text"].strip()
 
     if target:
-        for l in session.exec(select(LogEntry).where(LogEntry.plant_id == plant.id)).all():
-            l.run_id = target.id
-            session.add(l)
-        for c in session.exec(select(AiChat).where(AiChat.plant_id == plant.id)).all():
-            c.run_id = target.id
-            session.add(c)
+        plant.run_id = target.id
+        _follow_run(session, plant)
         for c in session.exec(select(PestCase).where(PestCase.run_id == old_run.id, PestCase.scope == "pflanzen")).all():
             if plant.id in (c.plant_ids or []):
                 c.plant_ids = [x for x in c.plant_ids if x != plant.id]
                 session.add(c)
-        plant.run_id = target.id
     if pot_to is not None:
         plant.pot_l = pot_to
     if data.get("pot_height_cm") not in (None, ""):

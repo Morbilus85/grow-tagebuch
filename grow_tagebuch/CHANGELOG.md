@@ -1,3 +1,8 @@
+## 0.15.1
+
+- Wird der Durchgang einer Pflanze von Hand geändert, ziehen ihre Tagebuch-Einträge und KI-Gespräche mit
+  (vorher blieben sie im alten Durchgang hängen).
+
 ## 0.15.0
 
 - Anzucht als eigener Reiter: Ein Zelt kann jetzt die Art „Anzuchtbox“ haben (Mehr → Zelte). Sie bekommt einen eigenen

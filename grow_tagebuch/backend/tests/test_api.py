@@ -400,3 +400,14 @@ def test_nursery_transplant_and_move():
         assert len(logs) == 3 and all(l["run_id"] == target["id"] for l in logs)
         assert c.get(f"/api/logs?run_id={nursery['id']}").json() == []
         assert c.get(f"/api/plants/{p['id']}").json()["location"]["nursery"] is False
+
+
+def test_plant_patch_run_moves_logs():
+    with TestClient(app) as c:
+        runs = c.get("/api/runs").json()
+        a, b = runs[0]["id"], runs[1]["id"]
+        p = c.post("/api/plants", json={"run_id": a, "name": "Korrektur"}).json()
+        c.post("/api/logs", json={"run_id": a, "plant_id": p["id"], "type": "note", "text": "x"})
+        assert c.patch(f"/api/plants/{p['id']}", json={"run_id": 99999}).status_code == 404
+        c.patch(f"/api/plants/{p['id']}", json={"run_id": b})
+        assert all(l["run_id"] == b for l in c.get(f"/api/logs?plant_id={p['id']}").json())

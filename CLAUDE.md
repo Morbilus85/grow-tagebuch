@@ -63,7 +63,16 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
 - Licht-Einheit (0.13.0): `Setup.light_unit` stufe|prozent. `LightModel(points, unit)`, Stufen `UNIT_LEVELS`,
   Tabellenspalten `TABLE_LEVELS`. `ha.num` liest `light.*` als Helligkeit % (aus = 0) und `fan.*` als Drehzahl %.
   Equipment-API `POST /api/setups/{id}/equipment`, `PATCH/DELETE /api/equipment/{id}`, `DELETE /api/light/calibration/{id}`.
-- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 56 grün, Stand 0.14.1). KI-Test heißt `test_zz_ai_chat.py`,
+- Anzucht (0.15.0): `Setup.kind = "anzucht"` (Anzuchtbox, ohne Sensoren) mit eigenem Dauer-Durchgang; Karteikarte
+  „Anzucht“ (immer zuletzt). `services.is_nursery(setup)`. `/api/today` liefert je Eintrag `nursery`, bei Anzucht
+  `climate: null`, kein Lichtmodell, `targets` (aktive Zelt-Durchgänge). Klima-Seite zeigt Hinweis, Licht-Seite nur
+  Lichtzeiten. `Plant.substrate`, `plant_status.location` (setup_name, nursery).
+  Umtopfen/Umzug: `POST /api/plants/{id}/transplant` `{ts, pot_l_from, pot_l_to, pot_height_cm, substrate, target_run_id, text}`
+  → Log-Typ `transplant` (Felder `pot_l_from/_to`, `substrate`, `from_run_id`). Umzug setzt `plant.run_id`; Einträge und
+  KI-Gespräche folgen immer dem Durchgang der Pflanze (`_follow_run`, auch bei `PATCH /api/plants` mit `run_id`), aus
+  pflanzenbezogenen Schädlingsfällen des alten Durchgangs wird sie ausgetragen. Im Eintrags-Formular ist `transplant`
+  nicht wählbar (nur über die Pflanze). Reine Datenkorrektur = `PATCH run_id`, kein Umtopf-Ereignis anlegen.
+- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 58 grün, Stand 0.15.1). KI-Test heißt `test_zz_ai_chat.py`,
   damit er nach `test_flow` läuft (gemeinsame Test-DB).
 
 ## Release-Ablauf (immer so)
@@ -77,7 +86,9 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
 
 ## Home Assistant
 
-- Add-on-Slug `a5231e4c_grow_tagebuch`. Live-Daten über `ha_manage_app slug=… path=/api/…` (GET/POST/PATCH/DELETE),
+- Add-on-Slug `a5231e4c_grow_tagebuch`. Live-Daten über `ha_manage_app slug=… port=8099 path=/api/…` (GET/POST/PATCH/DELETE).
+  Seit 13.12.2026 geht der Ingress-Weg ohne `port` nicht mehr (Fehler COMPONENT_NOT_INSTALLED, HA-MCP ohne
+  ha_mcp_tools-Komponente) – direkt über Port 8099 funktioniert.
   Logs über `ha_get_logs source=supervisor slug=…`. `POST /api/strains/{id}/refresh` dauert ca. 1 min →
   Proxy-Timeout nach 30 s ist normal, läuft weiter; Log „Sorten-Recherche für … gespeichert“ abwarten, dann `GET /api/strains` prüfen (`info.updated_at`). In `python_transform` kein `|`-Operator.
   HA-Werkzeuge laufen über Kilians Desktop-App (`mcp__remote-devices__Home_Assistant__*`, per ToolSearch laden) – nur
@@ -122,7 +133,11 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
 - Durchgang 4 „Royal THCV – Herbst 2026“ (ID 4, Zelt 2, aktiv, Start 25.11.2026): am 08.12.2026 auf Medium Erde umgestellt
   (Kilian: mindestens der erste Durchgang in Zelt 2 auf Erde), Erde 1 + Schema 1. Pflanzen 1–3 (ID 15–17): Royal THCV
   (Royal Queen Seeds, Strain-ID 4, feminisiert, photoperiodisch), H2O2 eingeweicht 08.12.2026 ca. 15:30. Topfgröße offen (Kilian entscheidet noch).
-  Durchgangs-Notiz auf Erde angepasst (08.12.2026).
+  Durchgangs-Notiz auf Erde angepasst (08.12.2026). Seit 13.12.2026 ohne Pflanzen (Royal THCV stehen in der Anzucht).
+- Anzuchtbox (Setup 3, AC Infinity Anzuchthaus Light Kit, 5×8-Schale, keine Sensoren), Durchgang 5 „Anzucht“ (Dauer-
+  Durchgang, Licht 16/8 06:00–22:00, Wasser 1, Schema 1, keine Erde zugeordnet). Pflanzen 15 + 16 Royal THCV (Plagron
+  Light Mix, Zelle der 5×8-Schale, Topfgröße leer) – am 13.12. per Korrektur aus Durchgang 4 verschoben; Ziel später
+  Zelt 2 (Durchgang 4) per Umzug. Pflanze 17 (dritter Samen, nicht gekeimt) existiert nicht mehr (gelöscht).
 - Durchgang 1 „Strawberry Cough Auto – Herbst 2026“: abgebrochen (zu tief gesetzt, kein Trieb), bleibt als Verlauf.
 - Schädlingsfall 1 Trauermücken (zeltweit, in Behandlung, Nematoden bestellt), hängt an Durchgang 3.
 - Aufgaben: pH-Meter kalibrieren (14 d), Gelbtafeln prüfen (7 d), Töpfe drehen (7 d).
