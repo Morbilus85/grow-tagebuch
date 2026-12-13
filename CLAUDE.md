@@ -134,6 +134,8 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   (Kilian: mindestens der erste Durchgang in Zelt 2 auf Erde), Erde 1 + Schema 1. Pflanzen 1–3 (ID 15–17): Royal THCV
   (Royal Queen Seeds, Strain-ID 4, feminisiert, photoperiodisch), H2O2 eingeweicht 08.12.2026 ca. 15:30. Topfgröße offen (Kilian entscheidet noch).
   Durchgangs-Notiz auf Erde angepasst (08.12.2026). Seit 13.12.2026 ohne Pflanzen (Royal THCV stehen in der Anzucht).
+  Auf Kilians Wunsch seit 13.12.2026 Lampe Zelt 2 aus und HA-Automation „Growzelt Lichtplan“ deaktiviert (Strom sparen)
+  – beim Umzug der Pflanzen wieder aktivieren. Abluft-Automation Zelt 2 läuft weiter (Grundstufe 15 %).
 - Anzuchtbox (Setup 3, AC Infinity Anzuchthaus Light Kit, 5×8-Schale, keine Sensoren), Durchgang 5 „Anzucht“ (Dauer-
   Durchgang, Licht 16/8 06:00–22:00, Wasser 1, Schema 1, keine Erde zugeordnet). Pflanzen 15 + 16 Royal THCV (Plagron
   Light Mix, Zelle der 5×8-Schale, Topfgröße leer) – am 13.12. per Korrektur aus Durchgang 4 verschoben; Ziel später
