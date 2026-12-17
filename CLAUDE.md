@@ -38,8 +38,9 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   Klima `/klima?zelt=<setup_id>`, Licht `/licht?run=<run_id>` mit Umschalter. Lichtmodell nur aus Messpunkten des eigenen
   Zelts (kein Rückfall auf Ionframe). Eigene Produkte: Key `custom_…`, nur diese per `DELETE /api/products/{id}` löschbar;
   sie tauchen im Gieß-Assistent nur auf, wenn ein Düngeschema ihren Key enthält.
-  Gieß-Rezept editierbar (0.14.1): In `Water.vue` je Kanne Haken (weglassen), Menge pro Kanne (per_l = Menge ÷ Liter),
-  „+ Produkt …“ (`source: manual`). `feeding/confirm` schreibt Abweichungen (`planned_per_l`, `recipe.omitted`, manual)
+  Gieß-Rezept editierbar (0.14.1, seit 0.15.2 Eingabe pro Liter): In `Water.vue` je Kanne Haken (weglassen), Dosis
+  pro Liter (`dose`, Kannenmenge = dose × Liter, nur Anzeige; Kilians Wunsch 17.12.2026), „+ Produkt …“ ebenfalls pro
+  Liter (`source: manual`). `feeding/confirm` schreibt Abweichungen (`planned_per_l`, `recipe.omitted`, manual)
   als Zeile „Abweichung vom Rezept: …“ in den Log-Text; `planned_per_l` bleibt im Produkt-Eintrag.
   Neue Bereiche als eigene Kachel/Seite anlegen, nicht wieder alles auf eine Seite.
   Datei-Inputs nie mit `multiple`: Die HA-Android-App liefert bei Mehrfachauswahl aus der Galerie eine leere Liste
@@ -72,7 +73,7 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   KI-Gespräche folgen immer dem Durchgang der Pflanze (`_follow_run`, auch bei `PATCH /api/plants` mit `run_id`), aus
   pflanzenbezogenen Schädlingsfällen des alten Durchgangs wird sie ausgetragen. Im Eintrags-Formular ist `transplant`
   nicht wählbar (nur über die Pflanze). Reine Datenkorrektur = `PATCH run_id`, kein Umtopf-Ereignis anlegen.
-- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 58 grün, Stand 0.15.1). KI-Test heißt `test_zz_ai_chat.py`,
+- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 58 grün, Stand 0.15.2). KI-Test heißt `test_zz_ai_chat.py`,
   damit er nach `test_flow` läuft (gemeinsame Test-DB).
 
 ## Release-Ablauf (immer so)

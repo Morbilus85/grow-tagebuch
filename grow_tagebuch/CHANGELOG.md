@@ -1,3 +1,8 @@
+## 0.15.2
+
+- Gießen: In der Kanne trägst du jetzt die Dosis **pro Liter** ein (vorher die Gesamtmenge in der Kanne). Die Menge für die
+  Kanne rechnet die App daraus. Gilt auch für „+ Produkt …“. Abweichungen vom Rezept landen wie bisher als Notiz.
+
 ## 0.15.1
 
 - Wird der Durchgang einer Pflanze von Hand geändert, ziehen ihre Tagebuch-Einträge und KI-Gespräche mit
