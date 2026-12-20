@@ -96,6 +96,10 @@ class Product(SQLModel, table=True):
     effect_group: str = ""  # Doppelungswarnung
     in_stock: bool = True
     notes: str = ""
+    # Gabe je Pflanze statt je Liter (z. B. Mikrobenpulver „3 g alle 2 Wochen“); Schema-Dosis = Menge je Pflanze
+    dose_basis: str = "liter"  # liter | pflanze
+    interval_days: Optional[int] = None  # nur alle n Tage geben
+    min_day: Optional[int] = None  # frühestens ab Tag n nach Keimung (Wachstumsphase)
 
 
 class FeedingSchedule(SQLModel, table=True):

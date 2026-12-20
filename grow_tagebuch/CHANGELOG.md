@@ -1,3 +1,11 @@
+## 0.16.0
+
+- Neu im Düngeschema: **Super Microbes BoostX** (Probiotika-Pulver). Laut Etikett 3 g mit Wasser direkt auf die
+  Wurzelzone, alle 2–3 Wochen; Hersteller: alle 2 Wochen, ab Woche 4 der Wachstumsphase bis in die Blüte.
+- Produkte können jetzt **je Pflanze** und **im Abstand** dosiert werden (statt je Liter bei jedem Gießen). Der
+  Gieß-Assistent nimmt BoostX nur alle 14 Tage ins Rezept (3 g je Pflanze, ab Tag 22) und sagt sonst, wann die
+  nächste Gabe fällig ist.
+
 ## 0.15.2
 
 - Gießen: In der Kanne trägst du jetzt die Dosis **pro Liter** ein (vorher die Gesamtmenge in der Kanne). Die Menge für die

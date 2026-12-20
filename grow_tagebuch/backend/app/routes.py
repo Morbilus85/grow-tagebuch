@@ -769,7 +769,8 @@ def feeding_confirm(req: ConfirmReq, session: Session = S):
     for pl in req.recipe.get("plants", []):
         vol = pl.get("volume_l") or 0
         products = [{"product_key": it["key"], "name": it["name"], "per_l": it["per_l"], "unit": it["unit"],
-                     "amount": round(it["per_l"] * vol, 2) if it.get("per_l") is not None else None,
+                     "amount": (it["per_plant"] if it.get("per_plant") and it.get("planned_per_l") in (None, it.get("per_l"))
+                                else round(it["per_l"] * vol, 2) if it.get("per_l") is not None else None),
                      "application": "giessen" if it.get("source") not in ("extra", "manual") else (it.get("note") or "giessen"),
                      **({"planned_per_l": it["planned_per_l"]} if it.get("planned_per_l") is not None else {})}
                     for it in items]

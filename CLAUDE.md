@@ -73,7 +73,14 @@ Sprache mit Kilian: Deutsch, direkt, knapp, ehrliche Einschätzungen. **Alles se
   KI-Gespräche folgen immer dem Durchgang der Pflanze (`_follow_run`, auch bei `PATCH /api/plants` mit `run_id`), aus
   pflanzenbezogenen Schädlingsfällen des alten Durchgangs wird sie ausgetragen. Im Eintrags-Formular ist `transplant`
   nicht wählbar (nur über die Pflanze). Reine Datenkorrektur = `PATCH run_id`, kein Umtopf-Ereignis anlegen.
-- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 58 grün, Stand 0.15.2). KI-Test heißt `test_zz_ai_chat.py`,
+- Dosis je Pflanze/Intervall (0.16.0): `Product.dose_basis` (liter|pflanze), `interval_days`, `min_day` (Tag seit Keimung,
+  gilt in Stufe veg). Bei `pflanze` ist der Schema-Wert die Menge je Pflanze und Gabe; `build_recipe` rechnet
+  per_l = Dosis × Pflanzen ÷ Kannenliter, Item trägt `per_plant`; fällig nur, wenn keine Pflanze der Gruppe das Produkt
+  in den letzten `interval_days` bekam (aus `recent_logs`, 21 d). `feeding/confirm` loggt `per_plant` als Menge, wenn
+  die Dosis nicht geändert wurde. `seed.ensure_extras` trägt beim Start fehlende Zusatzprodukte in alle BioBizz-Schemata
+  ein (bisher BoostX `supermicrobes_boostx`: 3 g, veg–bloom_8, 14 d, ab Tag 22). „Je Pflanze“ steht nicht wörtlich auf
+  dem Etikett (nur „3 g mit Wasser“) – Kilian kann es im Gieß-Fenster ändern.
+- Tests: `cd grow_tagebuch/backend && python -m pytest -q` (Stand: 60 grün, Stand 0.16.0). KI-Test heißt `test_zz_ai_chat.py`,
   damit er nach `test_flow` läuft (gemeinsame Test-DB).
 
 ## Release-Ablauf (immer so)

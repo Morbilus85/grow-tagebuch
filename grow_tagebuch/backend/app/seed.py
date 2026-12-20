@@ -187,3 +187,40 @@ def seed(session: Session) -> bool:
     ])
     session.commit()
     return True
+
+
+# Zusätze, die in die bestehenden Düngeschemata eingetragen werden (auch bei vorhandener Datenbank).
+# BoostX: Etikett „3 g mit Wasser mischen, direkt auf die Wurzelzone, alle 2–3 Wochen“; Hersteller-Seite
+# supermicrobes.de/boostx: „alle 2 Wochen“; Handel/Hersteller-Listing: ab Woche 4 der Wachstumsphase bis in die Blüte.
+# „Je Pflanze“ steht so nicht wörtlich auf dem Etikett – Annahme, im Gieß-Fenster änderbar.
+EXTRA_PRODUCTS = [
+    dict(key="supermicrobes_boostx", name="BoostX", brand="Super Microbes", kind="microbial", form="pulver", unit="g",
+         application=["giessen"], label_dose_min=3, label_dose_max=3, effect_group="mikroben", in_stock=True,
+         dose_basis="pflanze", interval_days=14, min_day=22,
+         notes="Probiotika (15 Bakterienstämme + Mykorrhiza). Etikett: 3 g mit Wasser mischen, direkt auf die "
+               "Wurzelzone, alle 2–3 Wochen; vor Gebrauch schütteln. Hersteller: alle 2 Wochen, ab Woche 4 der "
+               "Wachstumsphase bis in die Blüte. Menge je Pflanze ist eigene Lesart des Etiketts."),
+]
+EXTRA_SCHEDULE = {"supermicrobes_boostx": {st: 3.0 for st in STAGES if st != "seedling"}}
+
+
+def ensure_extras(session: Session) -> int:
+    """Fehlende Zusatzprodukte anlegen und in alle Düngeschemata eintragen (Bestehendes bleibt unangetastet)."""
+    have = {p.key for p in session.exec(select(Product)).all()}
+    n = 0
+    for d in EXTRA_PRODUCTS:
+        if d["key"] not in have:
+            session.add(Product(**d))
+            n += 1
+    for fs in session.exec(select(FeedingSchedule)).all():
+        if fs.brand != "BioBizz":
+            continue
+        rows = {(r.product_key, r.stage) for r in session.exec(select(ScheduleEntry).where(ScheduleEntry.schedule_id == fs.id))}
+        for key, stages in EXTRA_SCHEDULE.items():
+            for st, dose in stages.items():
+                if (key, st) not in rows:
+                    session.add(ScheduleEntry(schedule_id=fs.id, stage=st, product_key=key, dose_per_l=dose))
+                    n += 1
+    if n:
+        session.commit()
+    return n

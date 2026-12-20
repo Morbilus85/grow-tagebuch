@@ -17,7 +17,7 @@ onMounted(async () => {
   <main class="page stack-lg">
     <router-link to="/mehr" class="small muted">Zurück</router-link>
     <h1>Düngeschema</h1>
-    <p class="muted">Herstellerangaben in ml pro Liter (Microbes in g). Der Gieß-Assistent startet immer hier und reduziert nur – er geht nie darüber.</p>
+    <p class="muted">Herstellerangaben in ml pro Liter (Microbes in g). Ausnahme: Produkte „je Pflanze“ (z. B. BoostX) – Menge pro Pflanze und Gabe, nur im angegebenen Abstand. Der Gieß-Assistent startet immer hier und reduziert nur – er geht nie darüber.</p>
     <section v-for="s in schedules" :key="s.id" class="stack">
       <h2>{{ s.name }}</h2>
       <p class="small muted">Stand {{ s.version }}, abgerufen {{ fmt.date(s.retrieved_on) }}. <a :href="s.source_url" target="_blank" rel="noopener">Quelle</a></p>
@@ -26,7 +26,7 @@ onMounted(async () => {
           <thead><tr><th>Produkt</th><th v-for="h in HEAD" :key="h" class="r">{{ h }}</th></tr></thead>
           <tbody>
             <tr v-for="(row, key) in s.table" :key="key" :class="{ off: products[key] && !products[key].in_stock }">
-              <td>{{ products[key]?.name || key }}</td>
+              <td>{{ products[key]?.name || key }}<span v-if="products[key]?.dose_basis === 'pflanze'" class="small muted"> · {{ products[key].unit }} je Pflanze<template v-if="products[key].interval_days">, alle {{ products[key].interval_days }} Tage</template></span></td>
               <td v-for="st in STAGES" :key="st" class="r">{{ row[st] ? fmt.n(row[st]) : '' }}</td>
             </tr>
           </tbody>

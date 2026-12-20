@@ -347,3 +347,45 @@ def test_reservoir_recipe_and_status():
     st = reservoir.status(logs, today=date(2026, 11, 20))
     assert st["days_since_change"] == 10 and st["change_due_in"] == -3
     assert len(st["messages"]) == 3  # Wechsel fällig, pH, Wassertemperatur
+
+
+class _P:
+    def __init__(self, **kw):
+        self.__dict__.update(dict(name="BoostX", unit="g", kind="microbial", in_stock=True, effect_group="mikroben",
+                                  dose_basis="pflanze", interval_days=14, min_day=22, label_dose_min=3,
+                                  label_dose_max=3, key="supermicrobes_boostx"), **kw)
+
+
+class _L:
+    def __init__(self, ts, products):
+        self.ts, self.products, self.tags, self.type = ts, products, [], "feeding"
+
+
+def _boost_ctx(pid, stage, phase, day, logs=None):
+    c = feeding.PlantCtx(pid, f"P{pid}", stage, phase, 3 if phase == "bloom" else None, phase == "bloom", 8,
+                         recent_logs=logs or [], day=day)
+    return c
+
+
+def test_boostx_per_plant():
+    prods = {**PRODS, "supermicrobes_boostx": _P()}
+    group = [_boost_ctx(1, "bloom_5", "bloom", 36), _boost_ctx(2, "bloom_5", "bloom", 36)]
+    r = feeding.build_recipe(group, {1: 1.5, 2: 1.5}, {"supermicrobes_boostx": 3.0}, prods, SOIL, WATER)
+    it = next(i for i in r["items"] if i["key"] == "supermicrobes_boostx")
+    assert it["per_plant"] == 3.0 and it["total"] == 6.0 and it["per_l"] == 2.0
+
+
+def test_boostx_interval_and_start():
+    from datetime import date, datetime
+    prods = {**PRODS, "supermicrobes_boostx": _P()}
+    today = date(2026, 12, 20)
+    logs = [_L(datetime(2026, 12, 10, 8), [{"product_key": "supermicrobes_boostx"}])]
+    r = feeding.build_recipe([_boost_ctx(1, "bloom_5", "bloom", 36, logs)], {1: 1}, {"supermicrobes_boostx": 3.0},
+                             prods, SOIL, WATER, today)
+    assert "supermicrobes_boostx" not in keys(r)
+    assert any("24.12." in s["reason"] for s in r["skipped"])
+    r = feeding.build_recipe([_boost_ctx(1, "bloom_5", "bloom", 36, logs)], {1: 1}, {"supermicrobes_boostx": 3.0},
+                             prods, SOIL, WATER, date(2026, 12, 24))
+    assert "supermicrobes_boostx" in keys(r)
+    r = feeding.build_recipe([_boost_ctx(1, "veg", "veg", 15)], {1: 1}, {"supermicrobes_boostx": 3.0}, prods, SOIL, WATER)
+    assert "supermicrobes_boostx" not in keys(r)

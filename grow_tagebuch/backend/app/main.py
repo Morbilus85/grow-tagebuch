@@ -15,7 +15,7 @@ from .db import DATA_DIR, engine, init_db
 from .logic import climate
 from .models import Run, SensorMapping
 from .routes import api
-from .seed import seed, sync_training
+from .seed import ensure_extras, seed, sync_training
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("grow")
@@ -78,6 +78,8 @@ async def lifespan(app: FastAPI):
         from .logic import reservoir
         if reservoir.ensure_products(s):
             log.info("CANNA-Aqua-Produkte ergänzt")
+        if ensure_extras(s):
+            log.info("Zusatzprodukte (BoostX) im Düngeschema ergänzt")
     sched = AsyncIOScheduler()
     interval = int(options().get("climate_interval_minutes", 10) or 10)
     sched.add_job(sample_job, "interval", minutes=interval, id="climate", next_run_time=None)

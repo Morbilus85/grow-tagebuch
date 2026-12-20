@@ -78,6 +78,7 @@ def plant_ctx(session: Session, plant: Plant, today: date) -> feeding.PlantCtx:
         plant_id=plant.id, name=plant.name, stage=ph.schedule_stage, phase=ph.phase, bloom_week=ph.bloom_week,
         preflower_confirmed_or_reached=preflower_reached, weeks_in_soil=(today - ref).days / 7,
         feed_factor=plant.feed_factor, mg_flag=plant.mg_deficiency_flag, recent_logs=recent_logs(session, plant.id),
+        day=ph.day,
     )
 
 

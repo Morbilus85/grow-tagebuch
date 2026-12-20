@@ -28,6 +28,7 @@ class PlantCtx:
     feed_factor: float = 1.0
     mg_flag: bool = False
     recent_logs: list = field(default_factory=list)  # LogEntry-ähnliche Objekte, neueste zuerst
+    day: Optional[int] = None  # Tag seit Keimung
 
 
 @dataclass
@@ -39,6 +40,7 @@ class Item:
     total: Optional[float]
     source: str  # schema | regel | extra
     note: str = ""
+    per_plant: Optional[float] = None  # bei Gabe je Pflanze: Menge je Pflanze
 
 
 def de(x) -> str:
@@ -112,11 +114,12 @@ def build_recipe(ctx_group: list[PlantCtx], volumes: dict[int, float], schedule:
     stage = lead.stage
     all_logs = sorted({id(l): l for c in ctx_group for l in c.recent_logs}.values(), key=lambda l: l.ts, reverse=True)
 
-    def add(key, per_l, source, note=""):
+    def add(key, per_l, source, note="", per_plant=None):
         p = products.get(key)
         name = p.name if p else key
         unit = p.unit if p else "ml"
-        items.append(Item(key, name, unit, _round(per_l), _round(per_l * total_l) if per_l is not None else None, source, note))
+        items.append(Item(key, name, unit, _round(per_l, 0.01 if per_plant else 0.1),
+                          _round(per_l * total_l) if per_l is not None else None, source, note, per_plant))
 
     if stage in (None, "flush"):
         info.append("Nur Wasser (Reife/Spülphase)." if stage == "flush" else "Keine Düngung in dieser Phase.")
@@ -141,6 +144,33 @@ def build_recipe(ctx_group: list[PlantCtx], volumes: dict[int, float], schedule:
             suggestions.append({"key": t["key"], "name": t["name"], "summary": t["summary"], "due": due,
                                 "last": last.isoformat() if last else None, "interval_days": t["interval_days"]})
 
+    def last_given(c, key):
+        for l in c.recent_logs:  # neueste zuerst
+            if any(pu.get("product_key") == key for pu in (l.products or [])):
+                return l.ts.date()
+        return None
+
+    def per_plant_item(p, dose):
+        """Gabe je Pflanze im Intervall (Etikett z. B. „3 g mit Wasser, alle 2 Wochen“)."""
+        if getattr(p, "min_day", None) and stage == "veg" and (lead.day or 0) < p.min_day:
+            skipped.append({"name": p.name, "reason": f"Hersteller: erst ab Woche {(p.min_day - 1) // 7 + 1} "
+                                                      f"(Tag {p.min_day}) – heute Tag {lead.day or '?'}"})
+            return
+        if getattr(p, "interval_days", None):
+            lasts = {c.name: last_given(c, p.key) for c in ctx_group}
+            not_due = {n: d for n, d in lasts.items() if d is not None and (today - d).days < p.interval_days}
+            if not_due:
+                nxt = min(not_due.values()) + timedelta(days=p.interval_days)
+                who = ", ".join(f"{n} am {d.strftime('%d.%m.')}" for n, d in sorted(not_due.items()))
+                skipped.append({"name": p.name, "reason": f"zuletzt gegeben ({who}) – nächste Gabe ab {nxt.strftime('%d.%m.')}"})
+                return
+        if not total_l:
+            return
+        n = len(ctx_group)
+        note = (f"{de(dose)} {p.unit} je Pflanze × {n} = {de(dose * n)} {p.unit} in die Kanne"
+                + (f", alle {p.interval_days} Tage" if p.interval_days else ""))
+        add(p.key, dose * n / total_l, "schema", note, per_plant=dose)
+
     for key, dose in sorted(schedule.items()):
         p = products.get(key)
         if stage == "seedling" and (p is None or p.kind != "root"):
@@ -153,6 +183,9 @@ def build_recipe(ctx_group: list[PlantCtx], volumes: dict[int, float], schedule:
                 d = products["dimikro_bodenhilfsstoff"]
                 add(d.key, d.label_dose_min, "regel", "Ersatz für BioBizz Microbes" + ("" if d.label_dose_min else " – Dosis laut Etikett"))
             skipped.append({"name": p.name if p else key, "reason": "nicht im Inventar" + alt})
+            continue
+        if getattr(p, "dose_basis", "liter") == "pflanze":
+            per_plant_item(p, dose)
             continue
         if p.kind == "base":
             if base_blocked:
